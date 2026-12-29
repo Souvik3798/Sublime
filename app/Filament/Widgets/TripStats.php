@@ -14,7 +14,7 @@ class TripStats extends StatsOverviewWidget
     protected function getStats(): array
     {
         $today = today('Asia/Kolkata');
-        $trips = fn (callable $dates) => CustomPackageResource::getEloquentQuery()->whereHas('customers', $dates)
+        $trips = fn (callable $dates) => CustomPackageResource::getEloquentQuery()->whereNull('lost_at')->whereHas('customers', $dates)
             ->distinct()->count('customers_id');
         $due = PaymentResource::getEloquentQuery()->withBalanceDue()->get();
 

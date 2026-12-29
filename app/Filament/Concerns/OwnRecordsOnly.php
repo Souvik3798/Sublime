@@ -2,6 +2,7 @@
 
 namespace App\Filament\Concerns;
 
+use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -19,6 +20,17 @@ trait OwnRecordsOnly
     public static function own(Builder $query): Builder
     {
         return static::seesAllAgencies() ? $query : $query->where($query->qualifyColumn('user_id'), auth()->id());
+    }
+
+    // The agency's own records, last so they win over an admin's with the same name, plus the starter set if it has it.
+    protected static function withStarterSet(Builder $query): Builder
+    {
+        if (static::seesAllAgencies() || ! auth()->user()?->starter_set) {
+            return static::own($query);
+        }
+
+        return $query->where(fn ($query) => $query->where('user_id', auth()->id())->orWhereIn('user_id', User::admins()))
+            ->orderByRaw('user_id = ?', [auth()->id()]);
     }
 
     protected static function seesAllAgencies(): bool

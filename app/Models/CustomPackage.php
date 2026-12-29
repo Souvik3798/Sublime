@@ -47,7 +47,28 @@ class CustomPackage extends Model
         'addons' => 'array',
         'place' => 'array',
         'water_sports' => 'array',
+        'viewed_at' => 'datetime',
+        'lost_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        // A confirmed booking is no longer a lost quote.
+        static::saving(function (self $package) {
+            if ($package->voucher) {
+                $package->lost_at = null;
+            }
+        });
+    }
+
+    public function bookingStatus(): string
+    {
+        return match (true) {
+            (bool) $this->voucher => 'Confirmed',
+            $this->lost_at !== null => 'Lost',
+            default => 'Not confirmed',
+        };
+    }
 
     public function category(): BelongsTo
     {

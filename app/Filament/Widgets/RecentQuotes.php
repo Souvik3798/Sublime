@@ -20,7 +20,8 @@ class RecentQuotes extends TableWidget
             ->heading('Recent quotes')
             ->query(CustomPackageResource::getEloquentQuery()->with('customers')->latest())
             ->headerActions([
-                Action::make('New custom package')->url(CustomPackageResource::getUrl('create')),
+                Action::make('New custom package')->url(CustomPackageResource::getUrl('create'))
+                    ->visible(fn () => CustomPackageResource::canCreate()),
             ])
             ->columns([
                 CustomPackageResource::agencyColumn(),
@@ -31,6 +32,7 @@ class RecentQuotes extends TableWidget
                         PackagePrice::calculate($record->attributesToArray(), $record->customers)['total']
                     )),
                 TextColumn::make('created_at')->label('Created')->since(),
+                TextColumn::make('viewed_at')->label('Opened by customer')->since()->placeholder('Not yet'),
             ])
             ->recordUrl(fn (CustomPackage $record) => CustomPackageResource::getUrl('edit', ['record' => $record]))
             ->paginated([5, 10, 25])->defaultPaginationPageOption(5)

@@ -8,6 +8,7 @@ use App\Filament\Owner\Resources\UserResource\Pages\EditUser;
 use App\Filament\Owner\Resources\UserResource\RelationManagers;
 use App\Models\User;
 use Filament\Forms;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Textarea;
@@ -75,6 +76,16 @@ class UserResource extends Resource
                             ->offColor('danger')
 
                     ])->columns(2),
+                Section::make('Plan')
+                    ->schema([
+                        DatePicker::make('plan_ends_on')
+                            ->label('Plan ends on')
+                            ->native(false)
+                            ->helperText('The last day they can make new packages. Saved packages and customer links keep working. Leave empty for no end date.'),
+                        Toggle::make('starter_set')
+                            ->label('Starter set')
+                            ->helperText('Gives this agency the room prices, hotel photos and templates saved by admin accounts. Their own prices and photos are used first.'),
+                    ])->columns(2),
                 Section::make('Change password')
                     ->schema([
                         TextInput::make('new_password')
@@ -111,6 +122,17 @@ class UserResource extends Resource
                     ->label('Custom packages')
                     ->counts('customPackages')
                     ->sortable(),
+                TextColumn::make('plan_ends_on')
+                    ->label('Plan ends')
+                    ->date('d M Y')
+                    ->placeholder('No end date')
+                    ->color(fn (User $record) => $record->planEnded() ? 'danger' : null)
+                    ->sortable(),
+                Tables\Columns\IconColumn::make('starter_set')
+                    ->label('Starter set')
+                    ->boolean()
+                    ->falseIcon('heroicon-o-minus')
+                    ->falseColor('gray'),
                 Tables\Columns\TextColumn::make('created_at')->label('Joined')->date('d M Y')
                     ->sortable(),
                 ImageColumn::make('logo')

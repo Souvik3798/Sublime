@@ -1,5 +1,7 @@
 <?php
 
+use App\Filament\Resources\CustomPackageResource;
+use App\Filament\Resources\CustomPackageResource\Pages\EditCustomPackage;
 use App\Filament\Resources\CustomPackageResource\Pages\ListCustomPackages;
 use App\Models\Category;
 use App\Models\Customers;
@@ -44,3 +46,26 @@ it('gives the agency the working link', function () {
 
     Livewire::test(ListCustomPackages::class)->assertTableActionHasUrl('View Doc', $this->link, $this->package);
 });
+
+it('opens WhatsApp with the customer number and working link', function (string $number, string $expected) {
+    $this->package->customers->update(['number' => $number]);
+    $url = CustomPackageResource::whatsAppUrl($this->package->fresh());
+    parse_str(parse_url($url, PHP_URL_QUERY), $query);
+
+    expect($url)->toStartWith("https://wa.me/{$expected}?text=")
+        ->and($query['text'])->toContain('Asha Rao')->toContain('Island Agency')->toContain(url($this->link));
+    preg_match('/https?:\S+/', $query['text'], $link);
+    $this->get($link[0])->assertOk();
+
+    $this->actingAs($this->agency);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    Livewire::test(ListCustomPackages::class)->assertTableActionHasUrl('whatsapp', $url, $this->package);
+    Livewire::test(EditCustomPackage::class, ['record' => $this->package->id])->assertActionHasUrl('whatsapp', $url);
+})->with([
+    'plain' => ['9876543210 ', '919876543210'],
+    'leading zero' => ['09876543210', '919876543210'],
+    'with country code' => ['+91 98765 43210', '919876543210'],
+    'foreign' => ['+65 9123 4567', '6591234567'],
+    'two numbers' => ['9876543210, 9876543211', '919876543210'],
+    'too short' => ['987654321', ''],
+]);

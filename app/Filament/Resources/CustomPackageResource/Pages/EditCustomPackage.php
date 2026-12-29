@@ -17,10 +17,17 @@ class EditCustomPackage extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('whatsapp')
+                ->label('WhatsApp')
+                ->icon('heroicon-o-chat-bubble-left-right')
+                ->color('success')
+                ->url(fn () => CustomPackageResource::whatsAppUrl($this->record))
+                ->openUrlInNewTab(),
             Actions\DeleteAction::make(),
             Action::make('Save as New')
                 ->label('Save as new custom package')
                 ->color('gray')
+                ->visible(fn () => CustomPackageResource::canCreate())
                 ->action(fn () => $this->saveAsNew($this->record))
                 ->successNotificationTitle('New custom package saved')
         ];
@@ -33,9 +40,10 @@ class EditCustomPackage extends EditRecord
 
     public function saveAsNew($record)
     {
+        abort_unless(CustomPackageResource::canCreate(), 403);
         $model = $this->getModel();
         $inputValues = $this->form->getState();
-        $newModel = $record->replicate();
+        $newModel = $record->replicate(['viewed_at', 'lost_at']);
         unset($inputValues['id']);
         $newModel->fill($inputValues);
         $newModel->save();

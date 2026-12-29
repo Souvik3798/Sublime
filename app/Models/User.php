@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -28,7 +29,9 @@ class User extends Authenticatable implements FilamentUser
         'logo',
         'address',
         'color',
-        'is_admin'
+        'is_admin',
+        'plan_ends_on',
+        'starter_set',
     ];
 
     /**
@@ -52,7 +55,39 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'plan_ends_on' => 'date',
+            'starter_set' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Packages need a category of the agency's own, so the starter set brings the names along.
+        static::saved(function (self $user) {
+            if ($user->starter_set && ($user->wasRecentlyCreated || $user->wasChanged('starter_set'))) {
+                Category::whereIn('user_id', static::admins())->pluck('name')->unique()
+                    ->each(fn ($name) => Category::firstOrCreate(['name' => $name, 'user_id' => $user->id]));
+            }
+        });
+    }
+
+    // The starter set is whatever the admins have saved.
+    public static function admins(): Builder
+    {
+        return static::query()->where('is_admin', true)->select('id');
+    }
+
+    /** Days until the plan ends, negative once it has ended, null when it never ends. */
+    public function planDaysLeft(): ?int
+    {
+        return $this->plan_ends_on && ! $this->isAdmin()
+            ? (int) today('Asia/Kolkata')->diffInDays($this->plan_ends_on->copy()->shiftTimezone('Asia/Kolkata'))
+            : null;
+    }
+
+    public function planEnded(): bool
+    {
+        return $this->planDaysLeft() !== null && $this->planDaysLeft() < 0;
     }
 
     public function refund(): HasMany

@@ -19,7 +19,7 @@ class UpcomingArrivals extends TableWidget
     {
         return $table
             ->heading('Upcoming arrivals')
-            ->query(CustomPackageResource::getEloquentQuery()->with('customers')
+            ->query(CustomPackageResource::getEloquentQuery()->with('customers')->whereNull('lost_at')
                 ->whereHas('customers', fn ($query) => $query->whereDate('dateofarrival', '>=', today('Asia/Kolkata')))
                 ->orderBy(Customers::select('dateofarrival')->whereColumn('customers.id', 'custom_packages.customers_id')))
             ->columns([

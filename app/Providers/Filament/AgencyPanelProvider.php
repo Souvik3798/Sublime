@@ -11,6 +11,7 @@ use Filament\Navigation\MenuItem;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -32,7 +33,9 @@ class AgencyPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->profile()
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => view('filament.plan-notice'))
             ->login()
+            ->passwordReset()
             ->userMenuItems([
                 MenuItem::make()
                     ->label('Admin panel')

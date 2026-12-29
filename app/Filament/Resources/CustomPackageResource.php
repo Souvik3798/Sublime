@@ -19,6 +19,7 @@ use App\Models\HotelCategory;
 use App\Models\IternityTemplate;
 use App\Models\PackageTemplate;
 use App\Models\RoomCategory;
+use App\Models\User;
 use App\Support\PackagePrice;
 use Closure;
 use Filament\Forms;
@@ -157,7 +158,7 @@ class CustomPackageResource extends Resource
                             ->schema([
                                 Select::make('category_id')
                                     ->label('Category')
-                                    ->options(static::own(Category::query())->pluck('name', 'id'))
+                                    ->options(fn () => static::own(Category::query())->pluck('name', 'id'))
                                     ->live()
                                     ->required(),
                                 TextInput::make('name')
@@ -166,7 +167,10 @@ class CustomPackageResource extends Resource
                                         if (!$get('category_id')) {
                                             return;
                                         } else {
-                                            return static::own(PackageTemplate::query())->where('category_id', $get('category_id'))->pluck('name');
+                                            // By name: the starter set's templates are in the admin's categories.
+                                            return static::withStarterSet(PackageTemplate::query())
+                                                ->whereHas('category', fn ($query) => $query->where('name', Category::find($get('category_id'))?->name))
+                                                ->pluck('name')->unique();
                                         }
                                     })
                                     ->live(onBlur: true)
@@ -176,7 +180,7 @@ class CustomPackageResource extends Resource
                                         }
 
 
-                                        $packs = static::own(PackageTemplate::query())->where('name', $state)->get();
+                                        $packs = static::withStarterSet(PackageTemplate::query())->where('name', $state)->get();
 
 
                                         foreach ($packs as $pack) {
@@ -184,7 +188,9 @@ class CustomPackageResource extends Resource
                                             $night = $pack->nights;
                                             $inclusions = $pack->inclusions;
                                             $exclusions = $pack->exclusions;
-                                            $catid = $pack->category_id;
+                                            $catid = $pack->user_id === auth()->id() || static::seesAllAgencies()
+                                                ? $pack->category_id
+                                                : Category::firstOrCreate(['name' => $pack->category->name, 'user_id' => auth()->id()])->id;
                                         }
 
                                         if ($packs->count() > 0) {
@@ -233,14 +239,14 @@ class CustomPackageResource extends Resource
                                             ->required(),
                                         TextInput::make('name')
                                             ->label('Title')
-                                            ->datalist(static::own(IternityTemplate::query())->pluck('Title'))
+                                            ->datalist(static::withStarterSet(IternityTemplate::query())->pluck('Title')->unique())
                                             ->live()
                                             ->afterStateUpdated(function (string $operation, $state, Forms\Set $set) {
                                                 if ($operation !== 'create' && $operation !== 'edit') {
                                                     return;
                                                 }
 
-                                                $packs = static::own(IternityTemplate::query())->where('Title', $state)->get();
+                                                $packs = static::withStarterSet(IternityTemplate::query())->where('Title', $state)->get();
 
                                                 foreach ($packs as $pack) {
                                                     $description = $pack->Description;
@@ -792,6 +798,7 @@ class CustomPackageResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['customers', 'user']))
             ->columns([
                 static::agencyColumn(),
                 TextColumn::make('customers.customer')
@@ -823,33 +830,58 @@ class CustomPackageResource extends Resource
                 TextColumn::make('voucher')
                     ->label('Booking')
                     ->badge()
-                    ->formatStateUsing(fn ($state) => $state ? 'Confirmed' : 'Not confirmed')
-                    ->color(fn ($state) => $state ? 'success' : 'warning')
-                    ->sortable()
-                    ->searchable(),
+                    ->state(fn (CustomPackage $record) => $record->bookingStatus())
+                    ->color(fn ($state) => ['Confirmed' => 'success', 'Lost' => 'gray'][$state] ?? 'warning')
+                    ->sortable(),
+                TextColumn::make('viewed_at')
+                    ->label('Opened by customer')
+                    ->since()
+                    ->placeholder('Not yet')
+                    ->sortable(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
                 static::agencyFilter(),
-                Tables\Filters\TernaryFilter::make('voucher')
+                Tables\Filters\SelectFilter::make('booking')
                     ->label('Booking')
-                    ->trueLabel('Confirmed')
-                    ->falseLabel('Not confirmed'),
+                    ->options(['confirmed' => 'Confirmed', 'open' => 'Not confirmed', 'lost' => 'Lost'])
+                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                        'confirmed' => $query->where('voucher', true),
+                        'open' => $query->where('voucher', false)->whereNull('lost_at'),
+                        'lost' => $query->whereNotNull('lost_at'),
+                        default => $query,
+                    }),
             ])
             ->actions([
+                Action::make('whatsapp')
+                    ->label('WhatsApp')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('success')
+                    ->url(fn (CustomPackage $record) => static::whatsAppUrl($record))
+                    ->openUrlInNewTab(),
                 ActionGroup::make([
                     Action::make('View Doc')
                         ->label('Open customer page')
                         ->icon('heroicon-o-eye')
-                        ->url(fn(CustomPackage $record) => URL::signedRoute('CustomPackage.pdf.view', $record, absolute: false))
+                        ->url(fn (CustomPackage $record) => static::customerPath($record))
                         ->openUrlInNewTab()
                         ->color('info'),
                     Tables\Actions\EditAction::make(),
+                    Action::make('lost')
+                        ->label(fn (CustomPackage $record) => $record->lost_at ? 'Reopen quote' : 'Mark as lost')
+                        ->icon(fn (CustomPackage $record) => $record->lost_at ? 'heroicon-o-arrow-uturn-left' : 'heroicon-o-x-circle')
+                        ->color('gray')
+                        ->hidden(fn (CustomPackage $record) => (bool) $record->voucher)
+                        ->action(function (CustomPackage $record) {
+                            $record->lost_at = $record->lost_at ? null : now();
+                            $record->save();
+                        }),
                     DeleteAction::make(),
                     ReplicateAction::make()->label('Duplicate')
+                        ->excludeAttributes(['viewed_at', 'lost_at'])
+                        ->visible(fn () => static::canCreate()),
                 ])
-
-
-            ])
+            // First, so WhatsApp is in view without scrolling the wide table.
+            ], position: Tables\Enums\ActionsPosition::BeforeColumns)
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
@@ -859,6 +891,12 @@ class CustomPackageResource extends Resource
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
             ]);
+    }
+
+    // After a plan ends, saved packages stay usable but no new ones can be made.
+    public static function canCreate(): bool
+    {
+        return static::seesAllAgencies() || ! auth()->user()->planEnded();
     }
 
     public static function getRelations(): array
@@ -875,6 +913,33 @@ class CustomPackageResource extends Resource
             'create' => Pages\CreateCustomPackage::route('/create'),
             'edit' => Pages\EditCustomPackage::route('/{record}/edit'),
         ];
+    }
+
+    // The secret link a customer opens without logging in.
+    private static function customerPath(CustomPackage $package): string
+    {
+        return URL::signedRoute('CustomPackage.pdf.view', $package, absolute: false);
+    }
+
+    // Opens WhatsApp with the message typed in; the agency presses send. No WhatsApp API involved.
+    public static function whatsAppUrl(CustomPackage $package): string
+    {
+        $text = "Hello {$package->customers?->customer},\n\nYour travel package is ready. You can see the full plan here:\n"
+            . url(static::customerPath($package)) . "\n\n{$package->user?->name}";
+
+        return 'https://wa.me/' . static::whatsAppNumber($package->customers?->number) . '?text=' . rawurlencode($text);
+    }
+
+    // Empty for a number that cannot be right: WhatsApp then asks which contact to send to.
+    private static function whatsAppNumber(?string $number): string
+    {
+        $first = trim(preg_split('/[,\/]/', (string) $number)[0]);
+        $digits = ltrim(preg_replace('/\D/', '', $first), '0');
+        if (strlen($digits) === 10 && ! str_starts_with($first, '+')) {
+            return "91{$digits}";
+        }
+
+        return strlen($digits) >= 10 && strlen($digits) <= 15 ? $digits : '';
     }
 
     public static function populateCustomerData(?Customers $customer, Set $set): void
@@ -902,11 +967,15 @@ class CustomPackageResource extends Resource
     }
 
     // Hotels are shared but room prices are private: only the package's own agency's, plus rooms already saved on it.
+    // With the starter set, the admins' prices fill in for hotels the agency has not priced itself.
     private static function rooms(Get $get, ?CustomPackage $record): Builder
     {
         $agency = static::seesAllAgencies() ? $get('../../user_id') : auth()->id();
 
         return RoomCategory::query()->where(fn ($query) => $query->where('user_id', $agency)
+            ->when(User::find($agency)?->starter_set, fn ($query) => $query->orWhere(fn ($query) => $query
+                ->whereIn('user_id', User::admins())
+                ->whereNotIn('hotel_id', RoomCategory::where('user_id', $agency)->select('hotel_id'))))
             ->orWhereIn('id', collect($record?->rooms)->pluck('room_type')->filter()));
     }
 
