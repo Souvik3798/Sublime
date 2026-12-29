@@ -47,6 +47,32 @@ class PackagePrice
         ];
     }
 
+    /**
+     * What each part costs the customer, in whole rupees that add up to the total. The margin is spread over
+     * the parts, never listed: a price list of bare costs would show the customer what the agency earns.
+     */
+    public static function sellingSections(array $price): array
+    {
+        $labels = ['Hotels' => 'Hotels and meals', 'Vehicles & luggage' => 'Cabs and transfers', 'Cruise' => 'Ferry tickets',
+            'Entry fees' => 'Entry tickets', 'Add-ons' => 'Extras', 'Water sports' => 'Water sports'];
+        $costs = array_filter(array_intersect_key($price['lines'], $labels), fn ($cost) => $cost > 0);
+        $total = (int) round($price['total']);
+        // One part would only repeat the total.
+        if (count($costs) < 2 || $total <= 0) {
+            return [];
+        }
+
+        arsort($costs);
+        $sections = [];
+        foreach ($costs as $name => $cost) {
+            $sections[$labels[$name]] = (int) round($cost / array_sum($costs) * $total);
+        }
+        // The largest part takes the rounding, so the list always adds up.
+        $sections[array_key_first($sections)] += $total - array_sum($sections);
+
+        return $sections;
+    }
+
     /** Null when a chosen cab has no price for this group size, so it must be entered by hand. */
     public static function vehicles(array $cabIds, int $people): ?float
     {

@@ -112,7 +112,7 @@ it('saves without the optional sections and shows the same price when edited and
     expect($package->customers_id)->toBe($customer->id);
     Livewire::test(EditCustomPackage::class, ['record' => $package->id])
         ->assertSeeHtml('<strong>₹8,000</strong>')->assertSeeHtml('<strong>₹4,000</strong>');
-    $this->get(URL::signedRoute('CustomPackage.pdf.view', $package, absolute: false))->assertOk()->assertViewHas('ultimatePrice', 4000.0);
+    $this->get(URL::signedRoute('CustomPackage.pdf.view', $package, absolute: false))->assertOk()->assertViewHas('price', fn ($price) => $price['perPerson'] === 4000.0);
 });
 
 it('charges 8 or 9 people for the cheapest vehicles that fit them', function (array $prices, ?int $price) {

@@ -35,6 +35,7 @@ class CustomPackage extends Model
         'margin',
         'user_id',
         'water_sports',
+        'price_display',
     ];
 
     protected $casts = [

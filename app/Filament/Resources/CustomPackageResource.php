@@ -21,6 +21,7 @@ use App\Models\PackageTemplate;
 use App\Models\RoomCategory;
 use App\Models\User;
 use App\Support\PackagePrice;
+use App\Support\WhatsApp;
 use Closure;
 use Filament\Forms;
 use Filament\Forms\Components\Checkbox;
@@ -780,6 +781,16 @@ class CustomPackageResource extends Resource
                                     ->numeric()
                                     ->live(onBlur: true)
                                     ->default(5),
+                                Select::make('price_display')
+                                    ->label('Prices the customer sees')
+                                    ->options([
+                                        'sections' => 'Total, with a price for hotels, cabs, ferries and so on',
+                                        'total' => 'Total and per person only',
+                                    ])
+                                    ->default('sections')
+                                    ->required()
+                                    ->selectablePlaceholder(false)
+                                    ->helperText('Your margin is never shown: it is spread over the section prices.'),
                                 Checkbox::make('voucher')
                                     ->label('Booking confirmed')
                                     ->helperText('Shown as "Confirmed" on the payment voucher.'),
@@ -921,25 +932,10 @@ class CustomPackageResource extends Resource
         return URL::signedRoute('CustomPackage.pdf.view', $package, absolute: false);
     }
 
-    // Opens WhatsApp with the message typed in; the agency presses send. No WhatsApp API involved.
     public static function whatsAppUrl(CustomPackage $package): string
     {
-        $text = "Hello {$package->customers?->customer},\n\nYour travel package is ready. You can see the full plan here:\n"
-            . url(static::customerPath($package)) . "\n\n{$package->user?->name}";
-
-        return 'https://wa.me/' . static::whatsAppNumber($package->customers?->number) . '?text=' . rawurlencode($text);
-    }
-
-    // Empty for a number that cannot be right: WhatsApp then asks which contact to send to.
-    private static function whatsAppNumber(?string $number): string
-    {
-        $first = trim(preg_split('/[,\/]/', (string) $number)[0]);
-        $digits = ltrim(preg_replace('/\D/', '', $first), '0');
-        if (strlen($digits) === 10 && ! str_starts_with($first, '+')) {
-            return "91{$digits}";
-        }
-
-        return strlen($digits) >= 10 && strlen($digits) <= 15 ? $digits : '';
+        return WhatsApp::url($package->customers?->number, "Hello {$package->customers?->customer},\n\nYour travel package is ready. You can see the full plan here:\n"
+            . url(static::customerPath($package)) . "\n\n{$package->user?->name}");
     }
 
     public static function populateCustomerData(?Customers $customer, Set $set): void

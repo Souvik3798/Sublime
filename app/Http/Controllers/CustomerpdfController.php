@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CustomPackage;
-use App\Support\PackagePrice;
+use App\Support\CustomerPage;
 
 class CustomerpdfController extends Controller
 {
@@ -14,8 +14,6 @@ class CustomerpdfController extends Controller
             CustomPackage::whereKey($record->id)->toBase()->update(['viewed_at' => now()]);
         }
 
-        $ultimatePrice = PackagePrice::calculate($record->attributesToArray(), $record->customers)['perPerson'];
-
-        return view('pdf.package', compact('record', 'ultimatePrice'));
+        return view('pdf.package', CustomerPage::data($record));
     }
 }

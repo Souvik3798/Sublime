@@ -34,6 +34,7 @@ class User extends Authenticatable implements FilamentUser
         'plan_ends_on',
         'starter_set',
         'agency_id',
+        'highlights',
     ];
 
     /**
@@ -59,6 +60,7 @@ class User extends Authenticatable implements FilamentUser
             'is_admin' => 'boolean',
             'plan_ends_on' => 'date',
             'starter_set' => 'boolean',
+            'highlights' => 'array',
         ];
     }
 

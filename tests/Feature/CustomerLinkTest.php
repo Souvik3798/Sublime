@@ -8,6 +8,7 @@ use App\Models\Customers;
 use App\Models\CustomPackage;
 use App\Models\Refund;
 use App\Models\User;
+use App\Support\PackagePrice;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
@@ -69,3 +70,31 @@ it('opens WhatsApp with the customer number and working link', function (string 
     'two numbers' => ['9876543210, 9876543211', '919876543210'],
     'too short' => ['987654321', ''],
 ]);
+
+it('shows section prices that add up to the total, without the margin', function () {
+    $this->package->update(['price' => 1000, 'fee' => 333, 'margin' => 500, 'price_display' => 'sections']);
+    $price = PackagePrice::calculate($this->package->fresh()->attributesToArray(), $this->package->customers);
+    $sections = PackagePrice::sellingSections($price);
+
+    expect(array_sum($sections))->toBe((int) round($price['total']))
+        ->and(array_keys($sections))->toBe(['Cabs and transfers', 'Entry tickets']);
+    $this->get($this->link)->assertSee('₹2,666')->assertSee('₹1,333 per person')->assertSee('Cabs and transfers')->assertDontSee('Margin');
+
+    $this->package->update(['price_display' => 'total']);
+    $this->get($this->link)->assertSee('₹2,666')->assertDontSee('Entry tickets');
+});
+
+it('cleans up typed bullets and blank policy points', function () {
+    foreach (['• Carry an ID', ' '] as $point) {
+        Refund::create(['point' => $point, 'user_id' => $this->agency->id]);
+    }
+    $this->get($this->link)->assertSee('<li>Carry an ID</li>', false)->assertDontSee('<li></li>', false);
+});
+
+it('drops unsafe code from the day text and shows only the agency\'s own highlights', function () {
+    $this->package->update(['itinerary' => [['days' => 1, 'name' => 'Arrival', 'longdescription' => '<p>Welcome</p><script>steal()</script><img src=x onerror="steal()">']]]);
+    $this->get($this->link)->assertSee('Welcome')->assertDontSee('steal()', false)->assertDontSee('Since 2002');
+
+    $this->agency->update(['highlights' => ['Since 2002']]);
+    $this->get($this->link)->assertSee('Since 2002');
+});

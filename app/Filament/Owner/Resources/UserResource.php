@@ -11,6 +11,7 @@ use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Section;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -75,6 +76,10 @@ class UserResource extends Resource
                             ->uploadingMessage('Uploading Images...'),
                         Textarea::make('address')
                             ->rows(5),
+                        TagsInput::make('highlights')
+                            ->label('Why customers choose this agency')
+                            ->placeholder('For example: Since 2002')
+                            ->helperText('Shown on their customers\' package pages. Only add what is true for this agency.'),
                         Toggle::make('is_admin')
                             ->label('Admin access')
                             ->helperText('Can see and change every agency\'s records.')
