@@ -64,6 +64,7 @@ class KindlynoteResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 Tables\Columns\TextColumn::make('point')
+                    ->description(fn ($record) => \App\Support\AgencyOrigin::note($record))
                     ->label('Note')
                     ->wrap()
                     ->searchable(),

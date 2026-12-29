@@ -55,7 +55,8 @@ class HotelImageResource extends Resource
                     ->uploadingMessage('Uploading photos...')
                     ->multiple()
                     ->reorderable()
-                    ->maxFiles(4)
+                    ->maxFiles(40)
+                    ->helperText('Customers see the first four. Drag to change the order.')
                     ->appendFiles()
                     ->required(),
                 Hidden::make('user_id')

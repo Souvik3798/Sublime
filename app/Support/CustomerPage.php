@@ -54,7 +54,7 @@ class CustomerPage
     /** The agency's own points, without the bullets some type in themselves and without blank ones. */
     private static function points(string $model, CustomPackage $package): Collection
     {
-        return $model::where('user_id', $package->user_id)->pluck('point')
+        return AgencyOrigin::points($model, $package)->pluck('point')
             ->map(fn ($point) => preg_replace('/^[\s•]+/u', '', (string) $point))->filter()->values();
     }
 

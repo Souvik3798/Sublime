@@ -66,6 +66,7 @@ class RefundResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 Tables\Columns\TextColumn::make('point')
+                    ->description(fn ($record) => \App\Support\AgencyOrigin::note($record))
                     ->label('Policy point')
                     ->wrap()
                     ->searchable(),
