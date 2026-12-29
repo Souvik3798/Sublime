@@ -9,6 +9,7 @@ use Filament\Forms;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Notifications\Notification;
 use Filament\Tables;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\Layout\Stack;
@@ -72,6 +73,12 @@ class StockImagesResource extends Resource
                     ->color('success')
                     ->action(function (StockImages $record) {
                         $filePath = 'uploads/StockImages/' . basename($record->image);
+                        if (Storage::disk('public')->missing($filePath)) {
+                            Notification::make()->danger()->title('This photo\'s file is missing')->send();
+
+                            return null;
+                        }
+
                         return Storage::disk('public')->download($filePath);
                     }),
 

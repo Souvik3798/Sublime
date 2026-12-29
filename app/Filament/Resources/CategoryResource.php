@@ -18,6 +18,8 @@ class CategoryResource extends Resource
 {
     use \App\Filament\Concerns\OwnRecordsOnly;
 
+    public const DELETE_WARNING = 'This also deletes all custom packages and package templates in this category. It cannot be undone.';
+
     protected static ?string $model = Category::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-tag';
@@ -68,7 +70,8 @@ class CategoryResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->modalDescription(self::DELETE_WARNING),
                 ]),
             ]);
     }

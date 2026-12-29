@@ -113,7 +113,13 @@ class CustomPackageResource extends Resource
                                         if ($operation !== 'create' && $operation !== 'edit') {
                                             return;
                                         }
-                                        self::populateCustomerData(static::own(Customers::query())->where('cid', $state)->first(), $set);
+                                        $customer = static::own(Customers::query())->where('cid', $state)->first();
+                                        self::populateCustomerData($customer, $set);
+                                        // A package belongs to its customer's agency, also when an admin makes it.
+                                        if ($customer && static::seesAllAgencies()) {
+                                            $set('user_id', $customer->user_id);
+                                            $set('category_id', null);
+                                        }
                                     })
                                     // Customer IDs can repeat between agencies, so a saved package keeps its own linked customer.
                                     ->afterStateHydrated(fn (?CustomPackage $record, Forms\Set $set) => self::populateCustomerData($record?->customers, $set)),
@@ -169,8 +175,13 @@ class CustomPackageResource extends Resource
                             ->schema([
                                 Select::make('category_id')
                                     ->label('Category')
-                                    ->options(fn () => static::own(Category::query())->pluck('name', 'id'))
+                                    ->options(fn (Get $get) => Category::where('user_id', static::formAgency($get))->pluck('name', 'id'))
                                     ->live()
+                                    ->createOptionForm([TextInput::make('name')->label('Category name')->required()->maxLength(255)])
+                                    ->createOptionModalHeading('New category')
+                                    ->createOptionUsing(fn (array $data, Get $get) => Category::firstOrCreate([
+                                        'name' => trim($data['name']), 'user_id' => static::formAgency($get),
+                                    ])->id)
                                     ->required(),
                                 TextInput::make('name')
                                     ->label('Title')
@@ -199,9 +210,9 @@ class CustomPackageResource extends Resource
                                             $night = $pack->nights;
                                             $inclusions = $pack->inclusions;
                                             $exclusions = $pack->exclusions;
-                                            $catid = $pack->user_id === auth()->user()?->agencyId() || static::seesAllAgencies()
-                                                ? $pack->category_id
-                                                : Category::firstOrCreate(['name' => $pack->category->name, 'user_id' => auth()->user()?->agencyId()])->id;
+                                            $catid = $pack->user_id === static::formAgency($get)
+                                                    ? $pack->category_id
+                                                    : Category::firstOrCreate(['name' => $pack->category->name, 'user_id' => static::formAgency($get)])->id;
                                         }
 
                                         if ($packs->count() > 0) {
@@ -220,11 +231,15 @@ class CustomPackageResource extends Resource
                                 TextInput::make('days')
                                     ->required()
                                     ->label('Days')
-                                    ->numeric(),
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(365),
                                 TextInput::make('nights')
                                     ->required()
                                     ->label('Nights')
-                                    ->numeric(),
+                                    ->integer()
+                                    ->minValue(0)
+                                    ->maxValue(365),
                                 TagsInput::make('inclusions')
                                     ->required(),
                                 TagsInput::make('exclusions')
@@ -279,8 +294,7 @@ class CustomPackageResource extends Resource
                                         TagsInput::make('locations')
                                             ->required(),
                                         RichEditor::make('longdescription')
-                                            ->label('Detailed Description')
-                                            ->required(),
+                                            ->label('Detailed Description'),
                                         // DatePicker::make('date')
                                         //     ->label('Date')
                                     ])->columns(2)->addActionLabel('Add itinerary')
@@ -401,9 +415,9 @@ class CustomPackageResource extends Resource
                                                                     if ($roomtype) {
                                                                         if ($seasonal) {
                                                                             return [
-                                                                                'cp' => 'CP - ₹.' . $roomtype->cp_seasonal . '/-',
-                                                                                'map' => 'MAP - ₹.' . $roomtype->map_seasonal . '/-',
-                                                                                'ap' => 'AP - ₹.' . $roomtype->ap_seasonal . '/-',
+                                                                                'cp' => 'CP - ₹.' . self::seasonalRate($roomtype, 'cp') . '/-',
+                                                                                'map' => 'MAP - ₹.' . self::seasonalRate($roomtype, 'map') . '/-',
+                                                                                'ap' => 'AP - ₹.' . self::seasonalRate($roomtype, 'ap') . '/-',
                                                                             ];
                                                                         } else {
                                                                             return [
@@ -427,9 +441,9 @@ class CustomPackageResource extends Resource
                                                                         if ($roomtype) {
                                                                             if ($seasonal) {
                                                                                 switch ($mealPlan) {
-                                                                                    case 'cp': $price = $roomtype->cp_seasonal; break;
-                                                                                    case 'map': $price = $roomtype->map_seasonal; break;
-                                                                                    case 'ap': $price = $roomtype->ap_seasonal; break;
+                                                                                    case 'cp': $price = self::seasonalRate($roomtype, 'cp'); break;
+                                                                                    case 'map': $price = self::seasonalRate($roomtype, 'map'); break;
+                                                                                    case 'ap': $price = self::seasonalRate($roomtype, 'ap'); break;
                                                                                 }
                                                                             } else {
                                                                                 switch ($mealPlan) {
@@ -537,10 +551,7 @@ class CustomPackageResource extends Resource
                                                             }
                                                         }
 
-                                                        // Check if totalPrice is greater than zero before setting the fee
-                                                        if ($totalPrice > 0) {
-                                                            $set('fee', $totalPrice);
-                                                        }
+                                                        $set('fee', $totalPrice);
                                                     }),
                                                 TextInput::make('fee')
                                                     ->label('Price')
@@ -1001,6 +1012,12 @@ class CustomPackageResource extends Resource
                 ->whereIn('user_id', User::admins())
                 ->whereNotIn('hotel_id', RoomCategory::where('user_id', $agency)->select('hotel_id'))))
             ->orWhereIn('id', collect($record?->rooms)->pluck('room_type')->filter()));
+    }
+
+    // Rooms without a seasonal rate keep their normal one.
+    private static function seasonalRate(RoomCategory $room, string $meal): string
+    {
+        return filled($room->{"{$meal}_seasonal"}) ? $room->{"{$meal}_seasonal"} : $room->$meal;
     }
 
     private static function ferryPrices(Forms\Get $get): Collection

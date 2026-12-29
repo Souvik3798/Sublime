@@ -14,6 +14,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
+use App\Models\Customers;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Actions\Action;
@@ -53,6 +55,14 @@ class PaymentResource extends Resource
                 Select::make('customers_id')
                     ->relationship('customers', 'customer', fn ($query) => static::own($query))
                     ->live()
+                    ->afterStateUpdated(function ($state, Set $set) {
+                        $set('custom_package', null);
+                        $set('hotel_type', null);
+                        // A payment belongs to its customer's agency, also when an admin adds it.
+                        if (static::seesAllAgencies() && $state) {
+                            $set('user_id', Customers::find($state)?->user_id);
+                        }
+                    })
                     ->searchable()
                     ->required(),
                 Select::make('custom_package')
@@ -66,6 +76,7 @@ class PaymentResource extends Resource
                             . ($package->dateofarrival ? ', ' . $package->dateofarrival->format('d M Y') : '')]);
                     })
                     ->live()
+                    ->afterStateUpdated(fn (Set $set) => $set('hotel_type', null))
                     ->required(),
                 Select::make('hotel_type')
                     ->options(function (callable $get) {
@@ -88,11 +99,13 @@ class PaymentResource extends Resource
                     ->numeric()
                     ->required(),
                 Textarea::make('bank')
+                    ->maxLength(255)
                     ->label('Transaction details')
                     ->required(),
                 DatePicker::make('payment_date')
                     ->required(),
                 Textarea::make('reference')
+                    ->maxLength(255)
                     ->label('Reference (optional)'),
                 Hidden::make('user_id')
                     ->default(auth()->user()?->agencyId())

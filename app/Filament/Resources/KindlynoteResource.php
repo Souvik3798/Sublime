@@ -44,13 +44,13 @@ class KindlynoteResource extends Resource
                     ->required()
                     ->columnSpanFull()
                     ->rows(5)
-                    ->default(fn($record) => $record ? $record->points()->pluck('point')->implode("\n") : null)
+                    ->helperText('Write each point on its own line.')
                     ->visibleOn('create'),
-                TextInput::make('point')
+                Forms\Components\Textarea::make('point')
                     ->label('Note')
                     ->required()
                     ->visibleOn('edit')
-                    ->columns(2),
+                    ->rows(5),
                 Hidden::make('user_id')
                     ->default(auth()->user()?->agencyId())
                     ->required(),

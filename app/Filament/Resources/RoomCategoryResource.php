@@ -49,34 +49,35 @@ class RoomCategoryResource extends Resource
                 Forms\Components\TextInput::make('cp')
                     ->label('CP – breakfast')
                     ->prefix('₹')
+                    ->numeric()
                     ->required(),
                 Forms\Components\TextInput::make('map')
                     ->label('MAP – breakfast and dinner')
                     ->prefix('₹')
+                    ->numeric()
                     ->required(),
                 Forms\Components\TextInput::make('ap')
                     ->label('AP – all meals')
                     ->prefix('₹')
+                    ->numeric()
                     ->required(),
 
                 Forms\Components\Section::make('Seasonal rates')
+                    ->description('Leave empty to use the normal rate.')
                     ->columns(3)
                     ->schema([
                         Forms\Components\TextInput::make('cp_seasonal')
                             ->label('CP – breakfast')
                             ->prefix('₹')
-                            ->numeric()
-                            ->required(),
+                            ->numeric(),
                         Forms\Components\TextInput::make('map_seasonal')
                             ->label('MAP – breakfast and dinner')
                             ->prefix('₹')
-                            ->numeric()
-                            ->required(),
+                            ->numeric(),
                         Forms\Components\TextInput::make('ap_seasonal')
                             ->label('AP – all meals')
                             ->prefix('₹')
-                            ->numeric()
-                            ->required(),
+                            ->numeric(),
                     ]),
 
                 Hidden::make('user_id')

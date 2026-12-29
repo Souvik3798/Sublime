@@ -4,6 +4,7 @@ namespace App\Filament\Concerns;
 
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Forms\Get;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,6 +51,12 @@ trait OwnRecordsOnly
     protected static function seesAllAgencies(): bool
     {
         return Filament::getCurrentPanel()?->getId() === 'owner' && auth()->user()?->isAdmin();
+    }
+
+    // The agency a form's record belongs to. Only admins may take it from the form, which a browser can change.
+    protected static function formAgency(Get $get): ?int
+    {
+        return static::seesAllAgencies() ? (int) $get('user_id') : auth()->user()?->agencyId();
     }
 
     protected static function agencyFilter(): SelectFilter

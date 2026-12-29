@@ -81,11 +81,11 @@ it('shows the review and keeps saving available when editing', function () {
 it('keeps the saved customer when another agency has the same customer ID', function () {
     $saved = Customers::withoutEvents(fn () => Customers::create($this->person + ['user_id' => $this->other->id]));
     Customers::create(['number' => '9123456789'] + $this->person + ['user_id' => $this->agency->id]);
-    $package = CustomPackage::create($this->trip + [
+    $package = CustomPackage::withoutEvents(fn () => CustomPackage::create($this->trip + [
         'customers_id' => $saved->id, 'cid' => 'A', 'category_id' => ($this->template)($this->agency, 7)->category_id,
         'days' => 6, 'nights' => 5, 'name' => 'Escape', 'inclusions' => ['a'], 'exclusions' => ['b'], 'itinerary' => [], 'rooms' => null,
         'cruz' => [], 'vehicle' => [], 'luggage' => 0, 'place' => [], 'fee' => 0, 'price' => 0, 'margin' => 100, 'user_id' => $this->agency->id,
-    ]);
+    ]));
 
     Livewire::test(EditCustomPackage::class, ['record' => $package->id])
         ->assertSet('data.number', '9876543210')->call('save')->assertHasNoFormErrors();
@@ -129,3 +129,41 @@ it('still saves an old trip with wrong dates, until the dates are changed', func
         ->set('data.dateofdeparture', '2026-12-02')->call('save')->assertHasFormErrors(['dateofdeparture'])
         ->set('data.dateofdeparture', '2026-12-01')->call('save')->assertHasNoFormErrors();
 });
+
+it('adds a category from the package form for an agency that has none', function () {
+    $page = Livewire::test(CreateCustomPackage::class);
+    foreach (['Honeymoon', 'Honeymoon '] as $name) {
+        $page->callFormComponentAction('category_id', 'createOption', ['name' => $name])->assertHasNoFormComponentActionErrors();
+    }
+
+    expect(Category::sole()->user_id)->toBe($this->agency->id);
+    $page->assertSet('data.category_id', Category::sole()->id);
+});
+
+it('gives each agency its own copy of the categories it borrowed', function () {
+    $theirs = Category::withoutEvents(fn () => Category::create(['name' => 'Honeymoon ', 'user_id' => $this->other->id]));
+    $customer = Customers::withoutEvents(fn () => Customers::create($this->person + ['user_id' => $this->other->id]));
+    [$one, $two] = collect([1, 2])->map(fn () => CustomPackage::withoutEvents(fn () => CustomPackage::create($this->trip + [
+        'customers_id' => $customer->id, 'cid' => 'A', 'category_id' => $theirs->id, 'days' => 6, 'nights' => 5, 'name' => 'Escape',
+        'inclusions' => ['a'], 'exclusions' => ['b'], 'itinerary' => [], 'rooms' => null, 'cruz' => [], 'vehicle' => [], 'luggage' => 0,
+        'place' => [], 'fee' => 0, 'price' => 0, 'margin' => 100, 'user_id' => $this->agency->id,
+    ])))->all();
+
+    $migration = require database_path('migrations/2026_12_29_170000_give_each_agency_its_own_categories_and_customers.php');
+    $migration->up();
+    $migration->up();
+
+    $own = Category::where('user_id', $this->agency->id)->sole();
+    expect($own->name)->toBe('Honeymoon')->and([$one->fresh()->category_id, $two->fresh()->category_id])->toBe([$own->id, $own->id]);
+    $person = Customers::where('user_id', $this->agency->id)->sole();
+    expect($person)->customer->toBe('Asha Rao')->and($one->fresh())->customers_id->toBe($person->id)->cid->toBe($person->cid);
+    $theirs->delete();
+    $customer->delete();
+    expect(CustomPackage::count())->toBe(2);
+});
+
+it('cannot link a package to another agency\'s customer', function () {
+    $theirs = Customers::withoutEvents(fn () => Customers::create($this->person + ['user_id' => $this->other->id]));
+
+    (new CustomPackage(['customers_id' => $theirs->id]))->save();
+})->throws(Symfony\Component\HttpKernel\Exception\HttpException::class);

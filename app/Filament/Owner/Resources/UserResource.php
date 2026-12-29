@@ -75,6 +75,7 @@ class UserResource extends Resource
                             ->directory('uploads/Logo')
                             ->uploadingMessage('Uploading Images...'),
                         Textarea::make('address')
+                            ->maxLength(255)
                             ->rows(5),
                         TagsInput::make('highlights')
                             ->label('Why customers choose this agency')
