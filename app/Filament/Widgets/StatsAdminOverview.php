@@ -53,6 +53,7 @@ class StatsAdminOverview extends BaseWidget
             $hotelCounts[] = Hotel::where('user_id', $userId)->whereDate('created_at', $date->format('Y-m-d'))->count();
             $roomCategoryCounts[] = RoomCategory::where('user_id', $userId)->whereDate('created_at', $date->format('Y-m-d'))->count();
             $userCounts[] = User::whereDate('created_at', $date->format('Y-m-d'))->count(); // Count new users per day
+            $paymentCounts[] = Payment::where('user_id', $userId)->whereDate('created_at', $date->format('Y-m-d'))->count();
             $revenuePerDay[] = Payment::where('user_id', $userId)->whereDate('created_at', $date->format('Y-m-d'))->sum('amount_paid'); // Sum revenue per day
         }
 
@@ -118,28 +119,25 @@ class StatsAdminOverview extends BaseWidget
                 ->descriptionIcon(array_sum($roomCategoryCounts) > 10 ? 'heroicon-m-arrow-trending-up' : (array_sum($roomCategoryCounts) > 5 ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down')),
         ];
 
-        // Only add the payment stats if the user ID is 1
+        // Only show the platform-wide user count if the user ID is 1
         if ($userId === 1) {
-            $paymentCounts = [];
-            for ($date = $startDate; $date->lte($endDate); $date->addDay()) {
-                $paymentCounts[] = Payment::where('user_id', $userId)->whereDate('created_at', $date->format('Y-m-d'))->count();
-            }
             $stats[] = Stat::make('Total Users', User::count())
                 ->chart($userCounts)
                 ->color(array_sum($userCounts) > 10 ? 'success' : (array_sum($userCounts) > 5 ? 'warning' : 'danger'))
                 ->description(array_sum($userCounts) . ' new users in 7 days')
                 ->descriptionIcon(array_sum($userCounts) > 10 ? 'heroicon-m-arrow-trending-up' : (array_sum($userCounts) > 5 ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down'));
-            $stats[] = Stat::make('No. of Payment Voucher', Payment::where('user_id', $userId)->count())
-                ->chart($paymentCounts)
-                ->color(array_sum($paymentCounts) > 10 ? 'success' : (array_sum($paymentCounts) > 5 ? 'warning' : 'danger'))
-                ->description(array_sum($paymentCounts) . ' payments in 7 days')
-                ->descriptionIcon(array_sum($paymentCounts) > 10 ? 'heroicon-m-arrow-trending-up' : (array_sum($paymentCounts) > 5 ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down'));
-            $stats[] = Stat::make('Total Revenue', '₹ ' . Payment::where('user_id', $userId)->sum('amount_paid'))
-                ->chart($revenuePerDay)
-                ->color(array_sum($revenuePerDay) > 10000 ? 'success' : (array_sum($revenuePerDay) > 5000 ? 'warning' : 'danger'))
-                ->description('₹ ' . array_sum($revenuePerDay) . ' revenue generated in 7 days')
-                ->descriptionIcon(array_sum($revenuePerDay) > 10000 ? 'heroicon-m-arrow-trending-up' : (array_sum($revenuePerDay) > 5000 ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down'));
         }
+
+        $stats[] = Stat::make('No. of Payment Voucher', Payment::where('user_id', $userId)->count())
+            ->chart($paymentCounts)
+            ->color(array_sum($paymentCounts) > 10 ? 'success' : (array_sum($paymentCounts) > 5 ? 'warning' : 'danger'))
+            ->description(array_sum($paymentCounts) . ' payments in 7 days')
+            ->descriptionIcon(array_sum($paymentCounts) > 10 ? 'heroicon-m-arrow-trending-up' : (array_sum($paymentCounts) > 5 ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down'));
+        $stats[] = Stat::make('Total Revenue', '₹ ' . Payment::where('user_id', $userId)->sum('amount_paid'))
+            ->chart($revenuePerDay)
+            ->color(array_sum($revenuePerDay) > 10000 ? 'success' : (array_sum($revenuePerDay) > 5000 ? 'warning' : 'danger'))
+            ->description('₹ ' . array_sum($revenuePerDay) . ' revenue generated in 7 days')
+            ->descriptionIcon(array_sum($revenuePerDay) > 10000 ? 'heroicon-m-arrow-trending-up' : (array_sum($revenuePerDay) > 5000 ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down'));
 
         return $stats;
     }

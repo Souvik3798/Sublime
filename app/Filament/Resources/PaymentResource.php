@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\Auth;
 
 class PaymentResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = payment::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-currency-rupee';
@@ -41,13 +43,13 @@ class PaymentResource extends Resource
         return $form
             ->schema([
                 Select::make('customers_id')
-                    ->relationship('customers', 'customer')
+                    ->relationship('customers', 'customer', fn ($query) => $query->where('user_id', auth()->id()))
                     ->live()
                     ->searchable()
                     ->required(),
                 Select::make('custom_package')
                     ->options(function (callable $get) {
-                        $package = CustomPackage::where('customers_id', $get('customers_id'))->get();
+                        $package = CustomPackage::where('user_id', auth()->id())->where('customers_id', $get('customers_id'))->get();
                         if (!$package) {
                             return;
                         }
@@ -58,33 +60,13 @@ class PaymentResource extends Resource
                 Select::make('hotel_type')
                     ->options(function (callable $get) {
                         $package = CustomPackage::find($get('custom_package'));
-                        if (!$package) {
-                            return;
-                        }
 
-                        $type = [];
-
-                        foreach ($package['rooms'] as $room) {
-                            $roomtype = HotelCategory::where('user_id', auth()->id());
-                            for ($i = 1; $i < count($roomtype); $i++) {
-                                if ($room['hotel_type'] == $i) {
-                                    if (!in_array($room['hotel_type'], $type)) {
-                                        array_push($type, $room['hotel_type']);
-                                    }
-                                }
-                            }
-                        }
-
-                        $category = HotelCategory::find($type);
-
-                        return $category->pluck('category', 'id');
+                        return HotelCategory::whereIn('id', collect($package?->rooms)->pluck('hotel_type'))
+                            ->pluck('category', 'id');
                     })
-                    ->required()
-                    ->afterStateUpdated(function (string $operation, $state, Forms\Set $set, callable $get) {
-                        if ($operation !== 'create' && $operation !== 'edit') {
-                            return;
-                        }
-                    })
+                    // Packages without rooms have no hotel type, and the column is not nullable.
+                    ->required(fn (callable $get) => filled(CustomPackage::find($get('custom_package'))?->rooms))
+                    ->dehydrateStateUsing(fn ($state) => $state ?? '')
                     ->live(),
                 TextInput::make('total_amount')
                     ->label('Total Amount')
@@ -171,25 +153,5 @@ class PaymentResource extends Resource
             'create' => Pages\CreatePayment::route('/create'),
             'edit' => Pages\EditPayment::route('/{record}/edit'),
         ];
-    }
-
-    public static function canViewAny(): bool
-    {
-        return Auth::check() && Auth::user()->id === 1; // Replace 1 with the ID of the user who should have access
-    }
-
-    public static function canCreate(): bool
-    {
-        return Auth::check() && Auth::user()->id === 1; // Replace 1 with the ID of the user who should have access
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return Auth::check() && Auth::user()->id === 1; // Replace 1 with the ID of the user who should have access
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return Auth::check() && Auth::user()->id === 1; // Replace 1 with the ID of the user who should have access
     }
 }

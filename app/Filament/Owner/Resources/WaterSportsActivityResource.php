@@ -2,8 +2,8 @@
 
 namespace App\Filament\Owner\Resources;
 
-use App\Filament\Resources\WaterSportsActivityResource\Pages;
-use App\Filament\Resources\WaterSportsActivityResource\RelationManagers;
+use App\Filament\Owner\Resources\WaterSportsActivityResource\Pages;
+use App\Filament\Owner\Resources\WaterSportsActivityResource\RelationManagers;
 use App\Models\WaterSportsActivity;
 use Filament\Forms;
 use Filament\Forms\Components\Hidden;

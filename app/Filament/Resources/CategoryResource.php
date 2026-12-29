@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class CategoryResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = Category::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-tag';

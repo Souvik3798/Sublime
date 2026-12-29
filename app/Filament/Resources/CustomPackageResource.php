@@ -54,6 +54,8 @@ use Illuminate\Support\Facades\Log;
 
 class CustomPackageResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = CustomPackage::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-wallet';

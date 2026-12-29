@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Storage;
 
 class HotelImageResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = HotelImage::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-photo';

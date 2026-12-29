@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class TermsandconditionsResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = Termsandconditions::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-bars-3-center-left';

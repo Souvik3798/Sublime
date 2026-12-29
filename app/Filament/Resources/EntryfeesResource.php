@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class EntryfeesResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = Entryfees::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-banknotes';

@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class WaterSportsActivityResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = WaterSportsActivity::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-lifebuoy';

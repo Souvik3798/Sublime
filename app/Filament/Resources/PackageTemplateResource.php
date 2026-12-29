@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class PackageTemplateResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = PackageTemplate::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-clipboard-document';

@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class DestinationResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = destination::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-map-pin';

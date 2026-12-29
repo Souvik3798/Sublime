@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class HotelCategoryResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = HotelCategory::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-home-modern';

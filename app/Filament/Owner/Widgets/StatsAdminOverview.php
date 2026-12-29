@@ -53,6 +53,7 @@ class StatsAdminOverview extends BaseWidget
             $hotelCounts[] = Hotel::whereDate('created_at', $date->format('Y-m-d'))->count();
             $roomCategoryCounts[] = RoomCategory::whereDate('created_at', $date->format('Y-m-d'))->count();
             $userCounts[] = User::whereDate('created_at', $date->format('Y-m-d'))->count(); // Count new users per day
+            $paymentCounts[] = Payment::where('user_id', $userId)->whereDate('created_at', $date->format('Y-m-d'))->count();
             $revenuePerDay[] = Payment::whereDate('created_at', $date->format('Y-m-d'))->sum('amount_paid'); // Sum revenue per day
         }
 
@@ -120,10 +121,6 @@ class StatsAdminOverview extends BaseWidget
 
         // Only add the payment stats if the user ID is 1
         if ($userId === 1) {
-            $paymentCounts = [];
-            for ($date = $startDate; $date->lte($endDate); $date->addDay()) {
-                $paymentCounts[] = Payment::where('user_id', $userId)->whereDate('created_at', $date->format('Y-m-d'))->count();
-            }
             $stats[] = Stat::make('Total Users', User::count())
                 ->chart($userCounts)
                 ->color(array_sum($userCounts) > 10 ? 'success' : (array_sum($userCounts) > 5 ? 'warning' : 'danger'))

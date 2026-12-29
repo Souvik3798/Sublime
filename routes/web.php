@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CustomerpdfController;
 use App\Http\Controllers\PaymentpdfController;
+use App\Http\Middleware\VerifyUser;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -9,7 +10,6 @@ Route::get('/', function () {
 });
 
 Route::get('/{record}/view', [CustomerpdfController::class, 'view'])->name('CustomPackage.pdf.view');
-Route::get('/{record}/pdf', [CustomerpdfController::class, 'pdf'])->name('CustomPackage.pdf.download');
 
-Route::get('/{record}/voucher', [PaymentpdfController::class, 'view'])->name('voucher.pdf.voucher');
-Route::get('/{record}/download', [PaymentpdfController::class, 'pdf'])->name('voucher.pdf.download');
+Route::get('/{record}/voucher', [PaymentpdfController::class, 'view'])->name('voucher.pdf.voucher')->middleware(VerifyUser::class);
+Route::get('/{record}/download', [PaymentpdfController::class, 'pdf'])->name('voucher.pdf.download')->middleware(VerifyUser::class);

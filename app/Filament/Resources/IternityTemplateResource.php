@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class IternityTemplateResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = IternityTemplate::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-clipboard-document-list';

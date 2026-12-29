@@ -2,185 +2,52 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CustomPackage;
-use App\Models\HotelCategory;
 use App\Models\payment;
-use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Str;
 
 class PaymentpdfController extends Controller
 {
-    public function view(payment $record){
-        $custompackage = CustomPackage::find($record->custom_package);
-
-                    $extracustomer = 0;
-                    $totalcustomers = 0;
-                    $childwithbed = 0;
-                    $childwithoutbed = 0;
-                    $totalroom = 0;
-                    $totaladultmatress = 0;
-                    $totalextrameal = 0;
-                    $totalmap = 0;
-                    $totalap = 0;
-                    $totalcruz = 0;
-                    $totalvehicle = 0;
-                    $totaladdon = 0;
-                    $grandtotal = 0;
-
-                    if($custompackage->customers->adults>1 ){
-                        if(($custompackage->customers->adults % 2) != 0){
-                            $totalcustomers = $custompackage->customers->adults - 1;
-                            $extracustomer = 1;
-                        }
-                        else{
-                            $totalcustomers = $custompackage->customers->adults;
-                        }
-                    }else{
-                        $totalcustomers = 1;
-                    }
-
-
-                    $childwithbed = $custompackage->customers->childgreaterthan5;
-                    $childwithoutbed = $custompackage->customers->childlessthan5;
-                    // dd($custompackage->rooms);
-
-
-
-                    $adultcruz = 0;
-                    $childcruz = 0;
-
-                    $totalcruzpassenger = $totalcustomers+$extracustomer;
-
-                    foreach ($custompackage->cruz as $cruz) {
-                        $adultcruz = $adultcruz + $cruz['price_adult']*$totalcruzpassenger;
-                        $childcruz = $childcruz + $cruz['price_infant']*$childwithoutbed;
-                    }
-
-                    $totalvehiclepassengers = $totalcustomers + $extracustomer + $childwithbed + $childwithoutbed;
-
-                    foreach ($custompackage->vehicle as $vehicle){
-                        $totalvehicle = $totalvehicle + $vehicle['price'] * $totalvehiclepassengers;
-                    }
-
-                    foreach ($custompackage->addons as $addon){
-                        $totaladdon = $totaladdon + $addon['price'];
-                    }
-
-
-                    $person=0;
-                    $hotelrates = [];
-                    foreach ($custompackage->rooms as $room) {
-                        // dd($room['hotel_type']);
-
-                        $roomtype = HotelCategory::all();
-                        for ($i=1; $i <= count($roomtype); $i++) {
-                            if($room['hotel_type'] == $i){
-                                if(!array_key_exists($i,$hotelrates)){
-                                    $hotelrates[$i] =  ($room['price']/2) + $room['adult_mattress_price'] + $room['child_without_mattress_price'] + $room['child_with_mattress_price'] + $room['extra_meal_price'] + $room['map'] + $room['ap'] * $room['no_of_room']*$totalcustomers;
-
-                                    if($extracustomer != 0){
-                                        $hotelrates[$i] = $hotelrates[$i] + ($room['price']/2) + $room['adult_mattress_price'] + $room['child_without_mattress_price'] + $room['child_with_mattress_price'] + $room['extra_meal_price'] + $room['map'] + $room['ap'] * $room['no_of_room'];
-                                    }
-                                }
-                                else{
-                                    $hotelrates[$i] = $hotelrates[$i] + ($room['price']/2) + $room['adult_mattress_price'] + $room['child_without_mattress_price'] + $room['child_with_mattress_price'] + $room['extra_meal_price'] + $room['map'] + $room['ap'] * $room['no_of_room']*$totalcustomers;
-
-                                    if($extracustomer != 0){
-                                        $hotelrates[$i] = $hotelrates[$i] + ($room['price']/2) + $room['adult_mattress_price'] + $room['child_without_mattress_price'] + $room['child_with_mattress_price'] + $room['extra_meal_price'] + $room['map'] + $room['ap'] * $room['no_of_room'];
-                                    }
-                                }
-                            }
-                        }
-
-                    }
-
-        return view('pdf.voucher',compact(['record','hotelrates','custompackage']));
+    public function view(payment $record)
+    {
+        return view('pdf.voucher', $this->voucherData($record));
     }
-    public function pdf(payment $record){
-        $custompackage = CustomPackage::find($record->custom_package);
 
-                    $extracustomer = 0;
-                    $totalcustomers = 0;
-                    $childwithbed = 0;
-                    $childwithoutbed = 0;
-                    $totalroom = 0;
-                    $totaladultmatress = 0;
-                    $totalextrameal = 0;
-                    $totalmap = 0;
-                    $totalap = 0;
-                    $totalcruz = 0;
-                    $totalvehicle = 0;
-                    $totaladdon = 0;
-                    $grandtotal = 0;
+    public function pdf(payment $record)
+    {
+        $name = Str::slug($record->customers?->customer ?? '') ?: 'customer';
 
-                    if($custompackage->customers->adults>1 ){
-                        if(($custompackage->customers->adults % 2) != 0){
-                            $totalcustomers = $custompackage->customers->adults - 1;
-                            $extracustomer = 1;
-                        }
-                        else{
-                            $totalcustomers = $custompackage->customers->adults;
-                        }
-                    }else{
-                        $totalcustomers = 1;
-                    }
+        return Pdf::loadView('pdf.voucher', $this->voucherData($record))
+            ->download("voucher-{$record->id}-{$name}.pdf");
+    }
 
+    private function voucherData(payment $record): array
+    {
+        $package = $record->package;
+        abort_if(! $package || ! $package->customers, 404, 'The package for this payment no longer exists.');
 
-                    $childwithbed = $custompackage->customers->childgreaterthan5;
-                    $childwithoutbed = $custompackage->customers->childlessthan5;
-                    // dd($custompackage->rooms);
+        $user = auth()->user();
+        abort_unless(
+            $user->isAdmin() || ($record->user_id === $user->id && $package->user_id === $user->id),
+            403
+        );
 
+        // A package can quote several hotel categories; the payment stores the one that was booked.
+        $rooms = collect($package->rooms)
+            ->when($record->hotel_type, fn ($rooms, $type) => $rooms->where('hotel_type', $type))
+            ->sortBy('days');
 
+        $paidToDate = payment::where('custom_package', $record->custom_package)
+            ->where('id', '<=', $record->id)
+            ->sum('amount_paid');
 
-                    $adultcruz = 0;
-                    $childcruz = 0;
-
-                    $totalcruzpassenger = $totalcustomers+$extracustomer;
-
-                    foreach ($custompackage->cruz as $cruz) {
-                        $adultcruz = $adultcruz + $cruz['price_adult']*$totalcruzpassenger;
-                        $childcruz = $childcruz + $cruz['price_infant']*$childwithoutbed;
-                    }
-
-                    $totalvehiclepassengers = $totalcustomers + $extracustomer + $childwithbed + $childwithoutbed;
-
-                    foreach ($custompackage->vehicle as $vehicle){
-                        $totalvehicle = $totalvehicle + $vehicle['price'] * $totalvehiclepassengers;
-                    }
-
-                    foreach ($custompackage->addons as $addon){
-                        $totaladdon = $totaladdon + $addon['price'];
-                    }
-
-
-                    $person=0;
-                    $hotelrates = [];
-                    foreach ($custompackage->rooms as $room) {
-                        // dd($room['hotel_type']);
-
-                        $roomtype = HotelCategory::all();
-                        for ($i=1; $i <= count($roomtype); $i++) {
-                            if($room['hotel_type'] == $i){
-                                if(!array_key_exists($i,$hotelrates)){
-                                    $hotelrates[$i] =  ($room['price']/2) + $room['adult_mattress_price'] + $room['child_without_mattress_price'] + $room['child_with_mattress_price'] + $room['extra_meal_price'] + $room['map'] + $room['ap'] * $room['no_of_room']*$totalcustomers;
-
-                                    if($extracustomer != 0){
-                                        $hotelrates[$i] = $hotelrates[$i] + ($room['price']/2) + $room['adult_mattress_price'] + $room['child_without_mattress_price'] + $room['child_with_mattress_price'] + $room['extra_meal_price'] + $room['map'] + $room['ap'] * $room['no_of_room'];
-                                    }
-                                }
-                                else{
-                                    $hotelrates[$i] = $hotelrates[$i] + ($room['price']/2) + $room['adult_mattress_price'] + $room['child_without_mattress_price'] + $room['child_with_mattress_price'] + $room['extra_meal_price'] + $room['map'] + $room['ap'] * $room['no_of_room']*$totalcustomers;
-
-                                    if($extracustomer != 0){
-                                        $hotelrates[$i] = $hotelrates[$i] + ($room['price']/2) + $room['adult_mattress_price'] + $room['child_without_mattress_price'] + $room['child_with_mattress_price'] + $room['extra_meal_price'] + $room['map'] + $room['ap'] * $room['no_of_room'];
-                                    }
-                                }
-                            }
-                        }
-
-                    }
-
-        $pdf = Pdf::loadView('pdf.voucher',compact(['record','hotelrates','custompackage']));
-        return $pdf->download($record->customers->customer.'.pdf');
+        return [
+            'record' => $record,
+            'package' => $package,
+            'agency' => $package->user,
+            'rooms' => $rooms,
+            'paidToDate' => $paidToDate,
+            'balance' => max(0, $record->total_amount - $paidToDate),
+        ];
     }
 }

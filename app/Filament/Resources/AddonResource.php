@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class AddonResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = Addon::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-plus-circle';

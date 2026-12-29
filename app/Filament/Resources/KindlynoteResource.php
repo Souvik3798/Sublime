@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class KindlynoteResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = Kindlynote::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-pencil-square';

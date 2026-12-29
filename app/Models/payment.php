@@ -30,6 +30,11 @@ class payment extends Model
         return $this->belongsTo(Customers::class);
     }
 
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(CustomPackage::class, 'custom_package');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

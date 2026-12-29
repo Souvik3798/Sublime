@@ -753,35 +753,35 @@ class CustomPackageResource extends Resource
                                         Textarea::make('description')
                                             ->label('Description')
                                             ->placeholder('Auto-filled or enter manually')
-                                            ->disabled(fn(Forms\Get $get) => !$get('manual')),
+                                            ->readOnly(fn(Forms\Get $get) => !$get('manual')),
 
                                         TextInput::make('adult_price')
                                             ->label('Price (Adult)')
                                             ->numeric()
                                             ->default(0)
                                             ->prefix('₹')
-                                            ->disabled(fn(Forms\Get $get) => !$get('manual')),
+                                            ->readOnly(fn(Forms\Get $get) => !$get('manual')),
 
                                         TextInput::make('child_5_12_price')
                                             ->label('Price (Child 5-12 Years)')
                                             ->numeric()
                                             ->default(0)
                                             ->prefix('₹')
-                                            ->disabled(fn(Forms\Get $get) => !$get('manual')),
+                                            ->readOnly(fn(Forms\Get $get) => !$get('manual')),
 
                                         TextInput::make('child_2_5_price')
                                             ->label('Price (Child 2-5 Years)')
                                             ->numeric()
                                             ->default(0)
                                             ->prefix('₹')
-                                            ->disabled(fn(Forms\Get $get) => !$get('manual')),
+                                            ->readOnly(fn(Forms\Get $get) => !$get('manual')),
 
                                         TextInput::make('infant_price')
                                             ->label('Price (Infant)')
                                             ->numeric()
                                             ->default(0)
                                             ->prefix('₹')
-                                            ->disabled(fn(Forms\Get $get) => !$get('manual')),
+                                            ->readOnly(fn(Forms\Get $get) => !$get('manual')),
                                     ])
                                     ->columns(2)
                                     ->addActionLabel('Add Water Sports Activity'),

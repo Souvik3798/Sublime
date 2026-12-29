@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class RoomCategoryResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = RoomCategory::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-building-storefront';

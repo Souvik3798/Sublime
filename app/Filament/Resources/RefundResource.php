@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\DB;
 
 class RefundResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = Refund::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-receipt-refund';

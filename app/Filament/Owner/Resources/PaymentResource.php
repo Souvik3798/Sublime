@@ -58,33 +58,13 @@ class PaymentResource extends Resource
                 Select::make('hotel_type')
                     ->options(function (callable $get) {
                         $package = CustomPackage::find($get('custom_package'));
-                        if (!$package) {
-                            return;
-                        }
 
-                        $type = [];
-
-                        foreach ($package['rooms'] as $room) {
-                            $roomtype = HotelCategory::where('user_id', auth()->id());
-                            for ($i = 1; $i < count($roomtype); $i++) {
-                                if ($room['hotel_type'] == $i) {
-                                    if (!in_array($room['hotel_type'], $type)) {
-                                        array_push($type, $room['hotel_type']);
-                                    }
-                                }
-                            }
-                        }
-
-                        $category = HotelCategory::find($type);
-
-                        return $category->pluck('category', 'id');
+                        return HotelCategory::whereIn('id', collect($package?->rooms)->pluck('hotel_type'))
+                            ->pluck('category', 'id');
                     })
-                    ->required()
-                    ->afterStateUpdated(function (string $operation, $state, Forms\Set $set, callable $get) {
-                        if ($operation !== 'create' && $operation !== 'edit') {
-                            return;
-                        }
-                    })
+                    // Packages without rooms have no hotel type, and the column is not nullable.
+                    ->required(fn (callable $get) => filled(CustomPackage::find($get('custom_package'))?->rooms))
+                    ->dehydrateStateUsing(fn ($state) => $state ?? '')
                     ->live(),
                 TextInput::make('total_amount')
                     ->label('Total Amount')

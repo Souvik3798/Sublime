@@ -21,6 +21,8 @@ use Illuminate\Support\Str;
 
 class CustomerResource extends Resource
 {
+    use \App\Filament\Concerns\OwnRecordsOnly;
+
     protected static ?string $model = Customers::class;
 
     protected static ?string $navigationIcon = 'heroicon-s-user-group';
