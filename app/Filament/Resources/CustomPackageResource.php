@@ -54,6 +54,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\URL;
 
 class CustomPackageResource extends Resource
 {
@@ -821,7 +822,7 @@ class CustomPackageResource extends Resource
                 ActionGroup::make([
                     Action::make('View Doc')
                         ->icon('heroicon-o-eye')
-                        ->url(fn(CustomPackage $record) => route('CustomPackage.pdf.view', $record))
+                        ->url(fn(CustomPackage $record) => URL::signedRoute('CustomPackage.pdf.view', $record, absolute: false))
                         ->openUrlInNewTab()
                         ->color('info'),
                     Tables\Actions\EditAction::make(),

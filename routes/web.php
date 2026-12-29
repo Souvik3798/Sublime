@@ -3,13 +3,16 @@
 use App\Http\Controllers\CustomerpdfController;
 use App\Http\Controllers\PaymentpdfController;
 use App\Http\Middleware\VerifyUser;
+use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect('/home');
 });
 
-Route::get('/{record}/view', [CustomerpdfController::class, 'view'])->name('CustomPackage.pdf.view');
+Route::get('/{record}/view', [CustomerpdfController::class, 'view'])->name('CustomPackage.pdf.view')
+    // Relative, so links survive http/https and domain changes; tracking parameters added by apps are ignored.
+    ->middleware(ValidateSignature::relative(['fbclid', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign']));
 
 Route::get('/{record}/voucher', [PaymentpdfController::class, 'view'])->name('voucher.pdf.voucher')->middleware(VerifyUser::class);
 Route::get('/{record}/download', [PaymentpdfController::class, 'pdf'])->name('voucher.pdf.download')->middleware(VerifyUser::class);

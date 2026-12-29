@@ -1,5 +1,5 @@
 @php
-    $user = auth()->check() ? App\Models\User::find(auth()->id()) : null;
+    $user = $record->user; // the agency: customers open this without logging in
 @endphp
 
 <!DOCTYPE html>
@@ -1426,7 +1426,7 @@
                         Refund & Cancellation Policy
                     </h2>
                     @php
-                        $refunds = App\Models\Refund::where('user_id', auth()->id())->get();
+                        $refunds = App\Models\Refund::where('user_id', $record->user_id)->get();
                     @endphp
                     @if ($refunds->isNotEmpty())
                         <div class="mt-4 space-y-4">
@@ -1452,7 +1452,7 @@
                         Terms & Conditions
                     </h2>
                     @php
-                        $terms = App\Models\Termsandconditions::where('user_id', auth()->id())->get();
+                        $terms = App\Models\Termsandconditions::where('user_id', $record->user_id)->get();
                     @endphp
                     @if ($terms->isNotEmpty())
                         <ul class="mt-4 space-y-3">
@@ -1475,7 +1475,7 @@
                     Kindly Note
                 </h2>
                 @php
-                    $kns = App\Models\Kindlynote::where('user_id', auth()->id())->get();
+                    $kns = App\Models\Kindlynote::where('user_id', $record->user_id)->get();
                 @endphp
                 @if ($kns->isNotEmpty())
                     <ul class="mt-4 space-y-3">

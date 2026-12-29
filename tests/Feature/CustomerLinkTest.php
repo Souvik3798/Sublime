@@ -1,0 +1,46 @@
+<?php
+
+use App\Filament\Resources\CustomPackageResource\Pages\ListCustomPackages;
+use App\Models\Category;
+use App\Models\Customers;
+use App\Models\CustomPackage;
+use App\Models\Refund;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
+use Livewire\Livewire;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->agency = User::factory()->create(['name' => 'Island Agency', 'phone' => '9000000001', 'is_admin' => false]);
+    Refund::create(['point' => 'No refund after arrival', 'user_id' => $this->agency->id]);
+    $customer = Customers::create(['customer' => 'Asha Rao', 'cid' => 'A', 'number' => '9', 'adults' => 2, 'childgreaterthan5' => 0,
+        'childlessthan5' => 0, 'dateofarrival' => '2027-01-10', 'dateofdeparture' => '2027-01-14', 'user_id' => $this->agency->id]);
+    [$this->package, $this->other] = collect(['One', 'Two'])->map(fn ($name) => CustomPackage::create([
+        'customers_id' => $customer->id, 'cid' => 'A', 'category_id' => Category::create(['name' => 'H', 'user_id' => $this->agency->id])->id,
+        'days' => 5, 'nights' => 4, 'name' => $name, 'inclusions' => [], 'exclusions' => [], 'itinerary' => [], 'rooms' => [], 'cruz' => [],
+        'vehicle' => [], 'luggage' => 0, 'place' => [], 'fee' => 0, 'price' => 0, 'margin' => 0, 'user_id' => $this->agency->id,
+    ]))->all();
+    $this->link = URL::signedRoute('CustomPackage.pdf.view', $this->package, absolute: false);
+});
+
+it('opens for a customer without login, with the agency details', function () {
+    $this->get($this->link)->assertOk()
+        ->assertSee('Asha Rao')->assertSee('Island Agency')->assertSee('9000000001')->assertSee('No refund after arrival');
+    $this->get($this->link . '&fbclid=abc')->assertOk();
+});
+
+it('refuses guessed, altered or reused links', function () {
+    $this->get("/{$this->package->id}/view")->assertForbidden()->assertDontSee('Asha Rao');
+    $this->get(str_replace("/{$this->package->id}/", "/{$this->other->id}/", $this->link))->assertForbidden();
+    $this->get($this->link . 'x')->assertForbidden();
+});
+
+it('gives the agency the working link', function () {
+    $this->actingAs($this->agency);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+    Livewire::test(ListCustomPackages::class)->assertTableActionHasUrl('View Doc', $this->link, $this->package);
+});

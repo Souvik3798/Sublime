@@ -10,6 +10,7 @@ use App\Models\payment;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -121,7 +122,7 @@ it('opens a package document with missing prices', function () {
         'water_sports' => [['activity_name' => 'Scuba']],
     ]);
 
-    $this->get(route('CustomPackage.pdf.view', $package))->assertOk();
+    $this->get(URL::signedRoute('CustomPackage.pdf.view', $package, absolute: false))->assertOk();
 });
 
 it('opens every list and create page', function (string $panel) {
