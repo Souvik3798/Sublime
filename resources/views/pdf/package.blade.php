@@ -117,6 +117,14 @@
             background: transparent !important;
         }
 
+        /* Customers open this from WhatsApp: one fact per line instead of a cut-off table. */
+        @media screen and (max-width: 640px) {
+            .trip-facts tr {
+                display: grid;
+                grid-template-columns: 45% 55%;
+            }
+        }
+
         @media print {
             * {
                 -webkit-print-color-adjust: exact !important;
@@ -1063,15 +1071,15 @@
         <!-- Header with glass effect -->
         <header class="glass-header rounded-t-2xl mb-8 overflow-hidden">
             <div class="flex flex-col items-center py-8 px-4 text-center">
+                @if ($user && $user->logo)
                 <div class="mb-6">
                     <div class="bg-white p-3 rounded-full inline-flex items-center justify-center shadow-lg">
-                        @if ($user && $user->logo)
-                            <img src="{{ asset('storage/' . $user->logo) }}" alt="Logo" class="h-24 w-24 object-contain">
-                        @else
-                            <img src="{{ asset('Images/default.webp') }}" alt="Logo" class="h-24 w-24 object-contain">
-                        @endif
+                        <img src="{{ asset('storage/' . $user->logo) }}" alt="{{ $user->name }}" class="h-24 w-24 object-contain">
                     </div>
                 </div>
+                @elseif ($user)
+                <p class="text-white text-xl font-semibold mb-4">{{ $user->name }}</p>
+                @endif
 
                 <h1 class="font-playfair text-4xl md:text-5xl font-bold text-white mb-3">
                     Hello, {{ $record->customers->customer ?? 'Guest' }}
@@ -1116,7 +1124,7 @@
                 </h2>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                    <table class="trip-facts w-full text-left border-collapse">
                         <tbody class="divide-y divide-gray-200">
                             <tr class="hover:bg-gray-50/50">
                                 <th class="py-3 px-4 bg-gray-100/50 font-medium">Arrival:</th>

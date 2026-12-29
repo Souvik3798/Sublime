@@ -14,7 +14,7 @@ trait TourCraftLook
     protected function look(Panel $panel): Panel
     {
         // Agencies see their own name beside the logo while they work.
-        $name = fn (): string => $panel->getId() === 'admin' && auth()->check() ? auth()->user()->name : 'Tour Craft';
+        $name = fn (): string => $panel->getId() === 'admin' && auth()->check() ? auth()->user()->account()->name : 'Tour Craft';
         $logo = fn (string $file): HtmlString => new HtmlString(
             '<span class="flex h-full items-center gap-x-3">'
             . '<img src="' . e(asset("Images/{$file}")) . '" alt="" style="height: 100%">'

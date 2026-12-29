@@ -44,7 +44,7 @@ class WebsiteUpdate extends Page implements Forms\Contracts\HasForms
 
         ModelsWebsiteUpdate::create([
             'url' => $this->url,
-            'user_id' => auth()->id(),
+            'user_id' => auth()->user()?->agencyId(),
             'query' => $this->query,
         ]);
 

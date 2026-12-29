@@ -52,7 +52,7 @@ class KindlynoteResource extends Resource
                     ->visibleOn('edit')
                     ->columns(2),
                 Hidden::make('user_id')
-                    ->default(auth()->id())
+                    ->default(auth()->user()?->agencyId())
                     ->required(),
                 ]),
             ]);

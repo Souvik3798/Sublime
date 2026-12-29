@@ -42,7 +42,7 @@ it('refuses a customer who leaves before arriving', function () {
 
 it('keeps the travel dates over the template length and uses only own templates', function () {
     ($this->template)($this->agency, 7);
-    ($this->template)($this->other, 9);
+    PackageTemplate::withoutEvents(fn () => ($this->template)($this->other, 9));
     Customers::create($this->person + ['user_id' => $this->agency->id]);
 
     Livewire::test(CreateCustomPackage::class)
@@ -52,7 +52,7 @@ it('keeps the travel dates over the template length and uses only own templates'
 });
 
 it('does not load another agency\'s customer', function () {
-    Customers::create($this->person + ['user_id' => $this->other->id]);
+    Customers::withoutEvents(fn () => Customers::create($this->person + ['user_id' => $this->other->id]));
 
     Livewire::test(CreateCustomPackage::class)->set('data.cid', 'A')->assertSet('data.customers_id', null);
 });
@@ -78,7 +78,7 @@ it('shows the review and keeps saving available when editing', function () {
 });
 
 it('keeps the saved customer when another agency has the same customer ID', function () {
-    $saved = Customers::create($this->person + ['user_id' => $this->other->id]);
+    $saved = Customers::withoutEvents(fn () => Customers::create($this->person + ['user_id' => $this->other->id]));
     Customers::create(['adults' => 9] + $this->person + ['user_id' => $this->agency->id]);
     $package = CustomPackage::create([
         'customers_id' => $saved->id, 'cid' => 'A', 'category_id' => ($this->template)($this->agency, 7)->category_id,

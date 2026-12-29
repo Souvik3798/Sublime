@@ -7,6 +7,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -32,6 +33,7 @@ class User extends Authenticatable implements FilamentUser
         'is_admin',
         'plan_ends_on',
         'starter_set',
+        'agency_id',
     ];
 
     /**
@@ -88,6 +90,22 @@ class User extends Authenticatable implements FilamentUser
     public function planEnded(): bool
     {
         return $this->planDaysLeft() !== null && $this->planDaysLeft() < 0;
+    }
+
+    public function agency(): BelongsTo
+    {
+        return $this->belongsTo(self::class);
+    }
+
+    // The agency a login works for: itself, or for staff the agency that added them.
+    public function account(): self
+    {
+        return $this->agency_id ? $this->agency : $this;
+    }
+
+    public function agencyId(): int
+    {
+        return $this->agency_id ?? $this->id;
     }
 
     public function refund(): HasMany

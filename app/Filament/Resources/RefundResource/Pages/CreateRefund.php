@@ -21,7 +21,7 @@ class CreateRefund extends CreateRecord
         foreach ($points as $point) {
             Refund::create([
                 'point' => $point,
-                'user_id' => auth()->id(), // Set user_id directly
+                'user_id' => auth()->user()?->agencyId(), // Set user_id directly
             ]);
         }
 

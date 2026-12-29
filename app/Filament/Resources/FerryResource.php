@@ -77,7 +77,7 @@ class FerryResource extends Resource
                     ])
                     ->columns(3),
                 Hidden::make('user_id')
-                    ->default(auth()->id())
+                    ->default(auth()->user()?->agencyId())
                 ]),
             ]);
     }

@@ -49,7 +49,7 @@ class EntryfeesResource extends Resource
                     ->prefix('₹')
                     ->required(),
                 Hidden::make('user_id')
-                    ->default(auth()->id()),
+                    ->default(auth()->user()?->agencyId()),
                 ]),
             ]);
     }

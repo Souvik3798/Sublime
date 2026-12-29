@@ -77,7 +77,7 @@ class WaterSportsActivityResource extends Resource
                     ->nullable(),
 
                 Hidden::make('user_id')
-                    ->default(auth()->id()),
+                    ->default(auth()->user()?->agencyId()),
                 ]),
             ]);
     }

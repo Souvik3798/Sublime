@@ -1,5 +1,5 @@
 @php
-    $user = auth()->user();
+    $user = auth()->user()?->account();
     $daysLeft = $user?->planDaysLeft();
 @endphp
 @if ($daysLeft !== null && $daysLeft <= 7)

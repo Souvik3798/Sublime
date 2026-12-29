@@ -93,7 +93,7 @@ class PaymentResource extends Resource
                 Textarea::make('reference')
                     ->label('Reference (optional)'),
                 Hidden::make('user_id')
-                    ->default(auth()->id())
+                    ->default(auth()->user()?->agencyId())
                 ]),
             ]);
     }

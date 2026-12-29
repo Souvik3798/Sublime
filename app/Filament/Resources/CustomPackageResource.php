@@ -96,7 +96,7 @@ class CustomPackageResource extends Resource
                                 Hidden::make('customers_id'),
 
                                 Hidden::make('user_id')
-                                    ->default(auth()->id()),
+                                    ->default(auth()->user()?->agencyId()),
                                 Select::make('cid')
                                     ->options(static::own(Customers::query())->pluck('customer', 'cid'))
                                     ->searchable()
@@ -105,7 +105,7 @@ class CustomPackageResource extends Resource
                                     ->required()
                                     ->createOptionForm(fn (Form $form) => CustomerResource::form($form))
                                     ->createOptionModalHeading('New customer')
-                                    ->createOptionUsing(fn (array $data) => Customers::create(['user_id' => auth()->id()] + $data)->cid)
+                                    ->createOptionUsing(fn (array $data) => Customers::create(['user_id' => auth()->user()?->agencyId()] + $data)->cid)
                                     ->afterStateUpdated(function (string $operation, $state, Forms\Set $set, Forms\Get $get) {
                                         if ($operation !== 'create' && $operation !== 'edit') {
                                             return;
@@ -188,9 +188,9 @@ class CustomPackageResource extends Resource
                                             $night = $pack->nights;
                                             $inclusions = $pack->inclusions;
                                             $exclusions = $pack->exclusions;
-                                            $catid = $pack->user_id === auth()->id() || static::seesAllAgencies()
+                                            $catid = $pack->user_id === auth()->user()?->agencyId() || static::seesAllAgencies()
                                                 ? $pack->category_id
-                                                : Category::firstOrCreate(['name' => $pack->category->name, 'user_id' => auth()->id()])->id;
+                                                : Category::firstOrCreate(['name' => $pack->category->name, 'user_id' => auth()->user()?->agencyId()])->id;
                                         }
 
                                         if ($packs->count() > 0) {
@@ -504,7 +504,7 @@ class CustomPackageResource extends Resource
                                             ->schema([
                                                 Select::make('place')
                                                     ->label('Choose the Place')
-                                                    ->options(static::own(Entryfees::query())->pluck('place', 'id'))
+                                                    ->options(fn (?CustomPackage $record) => static::priceList(Entryfees::query(), 'place', $record->place ?? []))
                                                     ->multiple()
                                                     ->live()
                                                     ->afterStateUpdated(function (string $operation, $state, Forms\Set $set) {
@@ -551,7 +551,7 @@ class CustomPackageResource extends Resource
                                                 // Step 1: Select the ferry
                                                 Select::make('cruz')
                                                     ->label('Cruise')
-                                                    ->options(static::own(Ferry::query())->pluck('Title', 'id'))
+                                                    ->options(fn (?CustomPackage $record) => static::priceList(Ferry::query(), 'Title', array_column($record->cruz ?? [], 'cruz')))
                                                     ->live()
                                                     ->afterStateUpdated(function (Forms\Set $set) {
                                                         $set('source', null);
@@ -602,7 +602,7 @@ class CustomPackageResource extends Resource
 
                                         Select::make('vehicle')
                                             ->label('Vehicle Type')
-                                            ->options(static::own(Cab::query())->pluck('Title', 'id'))
+                                            ->options(fn (?CustomPackage $record) => static::priceList(Cab::query(), 'Title', $record->vehicle ?? []))
                                             ->multiple()
                                             ->live()
                                             ->afterStateUpdated(fn (Forms\Get $get, Forms\Set $set) => self::updateVehiclePrice($get, $set)),
@@ -638,7 +638,7 @@ class CustomPackageResource extends Resource
                                                     ->label('Day')
                                                     ->options(['1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5', '6' => '6', '7' => '7', '8' => '8', '9' => '9', '10' => '10', '11' => '11', '12' => '12', '13' => '13', '14' => '14', '15' => '15', '16' => '16', '17' => '17', '18' => '18', '19' => '19', '20' => '20']),
                                                 Select::make('addon')
-                                                    ->options(static::own(Addon::query())->pluck('name', 'id'))
+                                                    ->options(fn (?CustomPackage $record) => static::priceList(Addon::query(), 'name', array_column($record->addons ?? [], 'addon')))
                                                     ->live()
                                                     ->afterStateUpdated(function (string $operation, $state, Forms\Set $set) {
                                                         if ($operation !== 'create' && $operation !== 'edit') {
@@ -686,7 +686,7 @@ class CustomPackageResource extends Resource
                                             ->required()
                                             ->datalist(function () {
                                                 // Fetch activity names for the current user
-                                                return static::own(\App\Models\WaterSportsActivity::query())->pluck('name');
+                                                return static::withStarterSet(\App\Models\WaterSportsActivity::query())->pluck('name')->unique();
                                             })
                                             ->live()
                                             ->afterStateUpdated(function ($state, Forms\Set $set) {
@@ -695,9 +695,9 @@ class CustomPackageResource extends Resource
                                                 }
 
                                                 // Fetch and populate data based on selected activity name
-                                                $activity = static::own(\App\Models\WaterSportsActivity::query())
+                                                $activity = static::withStarterSet(\App\Models\WaterSportsActivity::query())
                                                     ->where('name', $state)
-                                                    ->first();
+                                                    ->get()->last();
 
                                                 if ($activity) {
                                                     $set('description', $activity->description);
@@ -896,7 +896,7 @@ class CustomPackageResource extends Resource
     // After a plan ends, saved packages stay usable but no new ones can be made.
     public static function canCreate(): bool
     {
-        return static::seesAllAgencies() || ! auth()->user()->planEnded();
+        return static::seesAllAgencies() || ! auth()->user()->account()->planEnded();
     }
 
     public static function getRelations(): array
@@ -970,7 +970,7 @@ class CustomPackageResource extends Resource
     // With the starter set, the admins' prices fill in for hotels the agency has not priced itself.
     private static function rooms(Get $get, ?CustomPackage $record): Builder
     {
-        $agency = static::seesAllAgencies() ? $get('../../user_id') : auth()->id();
+        $agency = static::seesAllAgencies() ? $get('../../user_id') : auth()->user()?->agencyId();
 
         return RoomCategory::query()->where(fn ($query) => $query->where('user_id', $agency)
             ->when(User::find($agency)?->starter_set, fn ($query) => $query->orWhere(fn ($query) => $query

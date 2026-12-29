@@ -40,6 +40,12 @@ class UserResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    // Staff logins belong to an agency, which manages them itself.
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->whereNull('agency_id');
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -84,7 +90,7 @@ class UserResource extends Resource
                             ->helperText('The last day they can make new packages. Saved packages and customer links keep working. Leave empty for no end date.'),
                         Toggle::make('starter_set')
                             ->label('Starter set')
-                            ->helperText('Gives this agency the room prices, hotel photos and templates saved by admin accounts. Their own prices and photos are used first.'),
+                            ->helperText('Gives this agency the room prices, hotel photos, templates, cabs, ferries, entry fees, add-ons and water sports saved by admin accounts. Their own prices and photos are used first.'),
                     ])->columns(2),
                 Section::make('Change password')
                     ->schema([

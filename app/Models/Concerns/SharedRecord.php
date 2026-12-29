@@ -36,7 +36,7 @@ trait SharedRecord
     public function scopeVisible(Builder $query): void
     {
         $query->where(fn ($query) => $query->whereNotNull($query->qualifyColumn('approved_at'))
-            ->orWhere($query->qualifyColumn('user_id'), auth()->id()));
+            ->orWhere($query->qualifyColumn('user_id'), auth()->user()?->agencyId()));
     }
 
     /** Add a record, or return the one that already has this name. */
@@ -45,10 +45,10 @@ trait SharedRecord
         $user = auth()->user();
         $record = static::firstOrCreate(
             ['name_key' => static::nameKey($data[static::NAME])] + Arr::only($data, static::WITHIN),
-            ['user_id' => $user->id, 'approved_at' => $user->isAdmin() ? now() : null] + $data,
+            ['user_id' => $user->agencyId(), 'approved_at' => $user->isAdmin() ? now() : null] + $data,
         );
         // A second agency entering the same name confirms it, and could not use it otherwise.
-        if (! $record->approved_at && $record->user_id !== $user->id) {
+        if (! $record->approved_at && $record->user_id !== $user->agencyId()) {
             $record->approve();
         }
 

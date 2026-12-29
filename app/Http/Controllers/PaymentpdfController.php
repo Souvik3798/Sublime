@@ -28,7 +28,7 @@ class PaymentpdfController extends Controller
 
         $user = auth()->user();
         abort_unless(
-            $user->isAdmin() || ($record->user_id === $user->id && $package->user_id === $user->id),
+            $user->isAdmin() || ($record->user_id === $user->agencyId() && $package->user_id === $user->agencyId()),
             403
         );
 

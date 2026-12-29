@@ -25,7 +25,7 @@ trait SharedCatalogue
     // Once shared, a change would affect every agency, so only the admin can make it.
     public static function canEdit(Model $record): bool
     {
-        return static::seesAllAgencies() || (! $record->approved_at && $record->user_id === auth()->id());
+        return static::seesAllAgencies() || (! $record->approved_at && $record->user_id === auth()->user()?->agencyId());
     }
 
     public static function canDelete(Model $record): bool

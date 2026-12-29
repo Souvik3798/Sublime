@@ -85,7 +85,7 @@ class CustomerResource extends Resource
                     ->required()
                     ->afterOrEqual('dateofarrival'),
                 Hidden::make('user_id')
-                    ->default(auth()->id())
+                    ->default(auth()->user()?->agencyId())
                 ]),
             ]);
     }

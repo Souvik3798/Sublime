@@ -6,9 +6,9 @@ use App\Http\Middleware\VerifyUser;
 use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return redirect('/admin');
-});
+Route::get('/', fn () => auth()->check() ? redirect('/admin') : view('site.home'))->name('site.home');
+Route::view('/privacy', 'site.privacy')->name('site.privacy');
+Route::view('/terms', 'site.terms')->name('site.terms');
 
 // Old address of the removed home panel.
 Route::redirect('/home/{page?}', '/admin')->where('page', '.*');

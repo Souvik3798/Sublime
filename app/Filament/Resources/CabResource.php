@@ -66,7 +66,7 @@ class CabResource extends Resource
                     ->columns(2),
 
                 Hidden::make('user_id')
-                    ->default(auth()->id()),
+                    ->default(auth()->user()?->agencyId()),
                 ]),
             ]);
     }

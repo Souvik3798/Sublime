@@ -80,7 +80,7 @@ class RoomCategoryResource extends Resource
                     ]),
 
                 Hidden::make('user_id')
-                    ->default(auth()->id())
+                    ->default(auth()->user()?->agencyId())
                 ]),
             ]);
     }

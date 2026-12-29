@@ -77,7 +77,7 @@ class PackageTemplateResource extends Resource
                     ->placeholder('Type an exclusion and press Enter')
                     ->hintColor('green'),
                 Hidden::make('user_id')
-                    ->default(auth()->id())
+                    ->default(auth()->user()?->agencyId())
                 ]),
             ]);
     }

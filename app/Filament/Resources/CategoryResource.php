@@ -42,7 +42,7 @@ class CategoryResource extends Resource
                     ->label('Category Name')
                     ->required(),
                 Hidden::make('user_id')
-                    ->default(auth()->id())
+                    ->default(auth()->user()?->agencyId())
                 ]),
             ]);
     }

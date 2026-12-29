@@ -45,7 +45,7 @@ class HotelImageResource extends Resource
                     ->relationship('hotel', 'hotelName', fn ($query) => HotelResource::own($query))
                     // One set of photos per hotel for each agency.
                     ->unique(table: HotelImage::class, ignoreRecord: true, modifyRuleUsing: fn ($rule, ?HotelImage $record) => $rule
-                        ->where('user_id', $record?->user_id ?? auth()->id()))
+                        ->where('user_id', $record?->user_id ?? auth()->user()?->agencyId()))
                     ->required(),
                 Forms\Components\FileUpload::make('images')
                     ->label('Photos')
@@ -59,7 +59,7 @@ class HotelImageResource extends Resource
                     ->appendFiles()
                     ->required(),
                 Hidden::make('user_id')
-                    ->default(auth()->id())
+                    ->default(auth()->user()?->agencyId())
                 ]),
             ]);
     }
