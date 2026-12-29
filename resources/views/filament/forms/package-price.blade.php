@@ -16,6 +16,10 @@
         .tc-price .tc-zero { opacity: .5; }
         .tc-price .tc-totals { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; margin-bottom: .5rem; }
         .tc-price .tc-totals strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+        .tc-steps .fi-fo-wizard-header-step-button { padding: .75rem .9rem; gap: .5rem; }
+        .tc-steps .fi-fo-wizard-header-step-icon-ctn { width: 2rem; height: 2rem; }
+        .tc-steps .fi-fo-wizard-header-step-icon { width: 1.1rem; height: 1.1rem; }
+        @media (max-width: 767px) { .tc-steps .fi-fo-wizard-header-step:not(.fi-active) { display: none; } }
         @media (max-width: 639px) { .tc-price dl { display: none; } }
         @media (min-width: 1536px) {
             div:has(> .tc-price) { order: 1; }

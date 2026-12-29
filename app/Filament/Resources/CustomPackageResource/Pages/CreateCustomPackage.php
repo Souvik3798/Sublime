@@ -13,4 +13,10 @@ class CreateCustomPackage extends CreateRecord
     protected function getRedirectUrl() : string {
         return $this->getResource()::getUrl('index');
     }
+
+    // The create button is on the form's last step.
+    protected function getFormActions(): array
+    {
+        return [$this->getCancelFormAction()];
+    }
 }

@@ -36,7 +36,7 @@ class CustomerResource extends Resource
         return $form
             ->schema([
                 TextInput::make('cid')
-                    ->label('Cutomer ID')
+                    ->label('Customer ID')
                     ->disabled()
                     ->dehydrated()
                     ->default(Str::random(10)),
@@ -50,7 +50,8 @@ class CustomerResource extends Resource
                 TextInput::make('adults')
                     ->label('Enter the Number of Adults')
                     ->required()
-                    ->numeric(),
+                    ->numeric()
+                    ->minValue(1),
                 TextInput::make('childgreaterthan5')
                     ->label('Enter Number of childrens (5-12 yrs)')
                     ->required()
@@ -64,9 +65,12 @@ class CustomerResource extends Resource
                     ->default(0)
                     ->numeric(),
                 DatePicker::make('dateofarrival')
-                    ->label('Date of Arrival'),
+                    ->label('Date of Arrival')
+                    ->required(),
                 DatePicker::make('dateofdeparture')
-                    ->label('Date of Departure'),
+                    ->label('Date of Departure')
+                    ->required()
+                    ->afterOrEqual('dateofarrival'),
                 Hidden::make('user_id')
                     ->default(auth()->id())
 

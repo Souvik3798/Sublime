@@ -31,12 +31,12 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Tabs;
-use Filament\Forms\Components\Tabs\Tab;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\View;
+use Filament\Forms\Components\Wizard;
+use Filament\Forms\Components\Wizard\Step;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
@@ -54,7 +54,9 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\HtmlString;
 
 class CustomPackageResource extends Resource
 {
@@ -77,15 +79,11 @@ class CustomPackageResource extends Resource
             ->columns(['default' => 1, 'lg' => 1, '2xl' => 4])
             ->schema([
                 View::make('filament.forms.package-price'),
-                Tabs::make('General Package')
-                    ->tabs([
-                        Tab::make('Personal Info')
+                Wizard::make([
+                        Step::make('Customer')
+                            ->icon('heroicon-o-user')
                             ->schema([
-                                TextInput::make('customers_id')
-                                    ->label('Customer Number')
-                                    ->disabled()
-                                    ->live()
-                                    ->dehydrated(),
+                                Hidden::make('customers_id'),
 
                                 Hidden::make('user_id')
                                     ->default(auth()->id()),
@@ -93,24 +91,26 @@ class CustomPackageResource extends Resource
                                     ->options(static::own(Customers::query())->pluck('customer', 'cid'))
                                     ->searchable()
                                     ->live()
-                                    ->label('Customer Name')
+                                    ->label('Customer')
+                                    ->required()
+                                    ->createOptionForm(fn (Form $form) => CustomerResource::form($form)->columns(2))
+                                    ->createOptionModalHeading('New customer')
+                                    ->createOptionUsing(fn (array $data) => Customers::create(['user_id' => auth()->id()] + $data)->cid)
                                     ->afterStateUpdated(function (string $operation, $state, Forms\Set $set, Forms\Get $get) {
                                         if ($operation !== 'create' && $operation !== 'edit') {
                                             return;
                                         }
-                                        self::populateCustomerData($state, $set);
+                                        self::populateCustomerData(static::own(Customers::query())->where('cid', $state)->first(), $set);
+                                        if (($nights = self::tripNights($get('customers_id'))) !== null) {
+                                            $set('nights', $nights);
+                                            $set('days', $nights + 1);
+                                        }
                                         if ($get('vehicle')) {
                                             self::updateVehiclePrice($get, $set);
                                         }
                                     })
-                                    ->afterStateHydrated(function ($state, Forms\Set $set) {
-                                        self::populateCustomerData($state, $set);
-                                    }),
-                                TextInput::make('customer')
-                                    ->label('Customer ID')
-                                    ->dehydrated()
-                                    ->disabled()
-                                    ->live(),
+                                    // Customer IDs can repeat between agencies, so a saved package keeps its own linked customer.
+                                    ->afterStateHydrated(fn (?CustomPackage $record, Forms\Set $set) => self::populateCustomerData($record?->customers, $set)),
                                 TextInput::make('number')
                                     ->label('Mobile Number')
                                     ->prefix('+91')
@@ -143,7 +143,8 @@ class CustomPackageResource extends Resource
                             ])->columns(3),
 
 
-                        Tab::make('Add Package')
+                        Step::make('Package')
+                            ->icon('heroicon-o-gift')
                             ->schema([
                                 Select::make('category_id')
                                     ->label('Category')
@@ -156,17 +157,17 @@ class CustomPackageResource extends Resource
                                         if (!$get('category_id')) {
                                             return;
                                         } else {
-                                            return PackageTemplate::where('category_id', $get('category_id'))->pluck('name');
+                                            return static::own(PackageTemplate::query())->where('category_id', $get('category_id'))->pluck('name');
                                         }
                                     })
-                                    ->live()
-                                    ->afterStateUpdated(function (string $operation, $state, Forms\Set $set) {
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function (string $operation, $state, Forms\Set $set, Forms\Get $get) {
                                         if ($operation !== 'create' && $operation !== 'edit') {
                                             return;
                                         }
 
 
-                                        $packs = PackageTemplate::where('name', $state)->get();
+                                        $packs = static::own(PackageTemplate::query())->where('name', $state)->get();
 
 
                                         foreach ($packs as $pack) {
@@ -180,8 +181,11 @@ class CustomPackageResource extends Resource
                                         if ($packs->count() > 0) {
                                             $set('inclusions', $inclusions);
                                             $set('exclusions', $exclusions);
-                                            $set('days', $day);
-                                            $set('nights', $night);
+                                            // The customer's travel dates decide the length when they are known.
+                                            if (self::tripNights($get('customers_id')) === null) {
+                                                $set('days', $day);
+                                                $set('nights', $night);
+                                            }
                                             $set('category_id', $catid);
                                         }
                                     })
@@ -200,17 +204,12 @@ class CustomPackageResource extends Resource
                                 TagsInput::make('exclusions')
                                     ->required()
                                     ->hintColor('green'),
-                                TextInput::make('margin')
-                                    ->label('Enter Margin Price Per Customer')
-                                    ->required()
-                                    ->numeric()
-                                    ->live(onBlur: true)
-                                    ->default(5),
                                 // FileUpload::make('image')
                                 // ->disk('public')->directory('custom')
                                 // ->image()
                             ])->columns(4),
-                        Tab::make('Add itinerary')
+                        Step::make('Itinerary')
+                            ->icon('heroicon-o-map')
                             ->schema([
                                 Repeater::make('itinerary')
                                     ->defaultItems(0)
@@ -232,7 +231,7 @@ class CustomPackageResource extends Resource
                                                     return;
                                                 }
 
-                                                $packs = IternityTemplate::where('Title', $state)->get();
+                                                $packs = static::own(IternityTemplate::query())->where('Title', $state)->get();
 
                                                 foreach ($packs as $pack) {
                                                     $description = $pack->Description;
@@ -260,7 +259,8 @@ class CustomPackageResource extends Resource
                                         //     ->label('Date')
                                     ])->columns(2)->addActionLabel('Add itinerary')
                             ]),
-                        Tab::make('Add Rooms')
+                        Step::make('Hotels')
+                            ->icon('heroicon-o-building-office-2')
                             ->schema([
                                 Repeater::make('rooms')
                                     ->defaultItems(0)
@@ -491,7 +491,8 @@ class CustomPackageResource extends Resource
                                             ])
                                     ]),
                             ]),
-                        Tab::make('Add Logistics')
+                        Step::make('Transport')
+                            ->icon('heroicon-o-truck')
                             ->schema([
                                 Section::make('Enter Entry Fee Details')
                                     ->schema([
@@ -626,7 +627,8 @@ class CustomPackageResource extends Resource
 
                                     ])->columnSpan(['lg' => 2]),
                             ])->columns(4),
-                        Tab::make('Add Extras')
+                        Step::make('Extras')
+                            ->icon('heroicon-o-sparkles')
                             ->schema([
                                 Section::make('Enter Extras')
                                     ->schema([
@@ -661,11 +663,9 @@ class CustomPackageResource extends Resource
                                                 Textarea::make('notes')
                                                     ->label('Notes (if any)')
                                             ])->columns(3),
-                                    ])
-                            ]),
-                        Tab::make('Water Sports Activity')
-                            ->schema([
+                                    ]),
                                 Repeater::make('water_sports')
+                                    ->label('Water sports')
                                     ->defaultItems(0)
                                     ->schema([
                                         Checkbox::make('manual')
@@ -771,15 +771,29 @@ class CustomPackageResource extends Resource
                                     ->addActionLabel('Add Water Sports Activity'),
                             ]),
 
-
-                        Tab::make('Voucher Conformation')
+                        Step::make('Review')
+                            ->icon('heroicon-o-check-circle')
                             ->schema([
+                                View::make('filament.forms.package-review'),
+                                TextInput::make('margin')
+                                    ->label('Margin per traveller')
+                                    ->required()
+                                    ->prefix('₹')
+                                    ->numeric()
+                                    ->live(onBlur: true)
+                                    ->default(5),
                                 Checkbox::make('voucher')
-                                    ->label('Tick to Conform voucher'),
-                            ])
-
-                    ])->columnSpan(['2xl' => 3]),
-
+                                    ->label('Booking confirmed')
+                                    ->helperText('Shown as "Confirmed" on the payment voucher.'),
+                            ]),
+                ])
+                    // New packages go step by step; saved ones can jump to any step and save from there.
+                    ->skippable($form->getOperation() !== 'create')
+                    ->submitAction($form->getOperation() === 'create'
+                        ? new HtmlString(Blade::render('<x-filament::button type="submit">Create package</x-filament::button>'))
+                        : null)
+                    ->extraAttributes(['class' => 'tc-steps'])
+                    ->columnSpan(['2xl' => 3]),
             ]);
     }
 
@@ -863,20 +877,28 @@ class CustomPackageResource extends Resource
         ];
     }
 
-    public static function populateCustomerData($cid, Set $set)
+    public static function populateCustomerData(?Customers $customer, Set $set): void
     {
-        $customer = Customers::where('cid', $cid)->first();
-
         if ($customer) {
             $set('customers_id', $customer->id);
-            $set('customer', $customer->cid);
             $set('number', $customer->number);
             $set('adults', $customer->adults);
             $set('childgreaterthan5', $customer->childgreaterthan5);
             $set('childlessthan5', $customer->childlessthan5);
-            $set('dateofarrival', date('F d, Y', strtotime($customer->dateofarrival)));
-            $set('dateofdeparture', date('F d, Y', strtotime($customer->dateofdeparture)));
+            $set('dateofarrival', $customer->dateofarrival?->format('F d, Y'));
+            $set('dateofdeparture', $customer->dateofdeparture?->format('F d, Y'));
         }
+    }
+
+    private static function tripNights($customerId): ?int
+    {
+        $customer = Customers::find($customerId);
+        if (! $customer?->dateofarrival || ! $customer->dateofdeparture) {
+            return null;
+        }
+        $nights = (int) $customer->dateofarrival->diffInDays($customer->dateofdeparture);
+
+        return $nights >= 0 ? $nights : null;
     }
 
     private static function ferryPrices(Forms\Get $get): Collection
@@ -895,7 +917,7 @@ class CustomPackageResource extends Resource
             Notification::make()
                 ->warning()
                 ->title("No vehicle price is saved for {$people} people")
-                ->body('Please type the vehicle total yourself in Add Logistics.')
+                ->body('Please type the vehicle total yourself in the Transport step.')
                 ->send();
         }
     }
