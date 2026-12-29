@@ -105,16 +105,21 @@ it('lets the customer accept the quotation and tells the agency once', function 
     Notification::fake();
     $this->travelTo('2027-01-01');
     $this->package->update(['price' => 1000]);
+    $this->package->customers->update(['number' => '9876543210']);
     $accept = URL::signedRoute('CustomPackage.accept', $this->package, absolute: false);
     $this->get($this->link)->assertSee('Accept quotation')->assertSee(e($accept), false)->assertDontSee('Book on WhatsApp');
 
     $this->post("/{$this->package->id}/accept", ['name' => 'Asha', 'total' => 1000])->assertForbidden();
-    $this->post($accept, ['name' => ' ', 'total' => 1000])->assertSessionHasErrors('name');
-    $this->followingRedirects()->post($accept, ['name' => 'Asha', 'total' => 900])->assertSee('The price changed');
+    foreach (['', '9876543211', '43210'] as $wrong) {
+        $this->post($accept, ['number' => $wrong, 'name' => 'Asha', 'total' => 1000])->assertSessionHasErrors('number');
+    }
+    $this->followingRedirects()->post($accept, ['number' => '9876543211', 'total' => 1000])
+        ->assertSee('not the number this package was made for')->assertDontSee('9876543210');
+    $this->followingRedirects()->post($accept, ['number' => '9876543210', 'total' => 900])->assertSee('The price changed');
     expect($this->package->fresh()->accepted_at)->toBeNull();
 
     foreach ([1, 2] as $tap) {
-        $this->followingRedirects()->post($accept, ['name' => 'Asha <b>', 'total' => 1000])
+        $this->followingRedirects()->post($accept, ['number' => '+91 98765 43210', 'name' => 'Asha <b>', 'total' => 1000])
             ->assertSee('You accepted this quotation')->assertSee('Asha <b>')->assertDontSee('Accept quotation');
     }
     expect($this->package->fresh())->bookingStatus()->toBe('Accepted by customer')->accepted_total->toEqual(1000);
@@ -145,3 +150,25 @@ it('stops taking confirmations for lost, booked or past trips', function (array 
     'booked' => [['voucher' => true], '2027-01-02'],
     'past' => [[], '2027-01-11'],
 ]);
+
+it('knows the customer by any usual way of writing their number', function (string $saved, string $typed, bool $same) {
+    expect((new Customers(['number' => $saved]))->hasNumber($typed))->toBe($same);
+})->with([
+    ['9876543210 ', '098765-43210', true],
+    ['+919876543210', '9876543210', true],
+    ['9876543210, 9123456789', '9123456789', true],
+    ['+65 9123 4567', '91234567', true],
+    ['9876543210', '9876543219', false],
+    ['987654321', '987654321', false],
+    ['', '', false],
+]);
+
+it('uses the customer name when none is written, and explains an incomplete saved number', function () {
+    Notification::fake();
+    $this->travelTo('2027-01-01');
+    $this->get($this->link)->assertSee('please contact Island Agency')->assertDontSee('Accept quotation');
+
+    $this->package->customers->update(['number' => '9876543210']);
+    $this->post(URL::signedRoute('CustomPackage.accept', $this->package, absolute: false), ['number' => '9876543210', 'total' => 0]);
+    expect($this->package->fresh()->accepted_by)->toBe('Asha Rao');
+});

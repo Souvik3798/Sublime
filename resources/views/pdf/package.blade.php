@@ -211,19 +211,28 @@
                 <div class="confirm" id="confirm">
                     <h2>Your confirmation</h2>
                     @if (session('notice'))<p role="alert"><strong>{{ session('notice') }}</strong></p>@endif
-                    <p>Yes, I would like to go ahead with this package for <span class="pen">{{ $money($total) }}</span>.</p>
-                    @auth
-                        <p class="soft">Your customer writes their name and accepts here.</p>
+                    @if (! $customer?->numbers())
+                        <p>To go ahead with this package, please contact {{ $agency?->name }}{{ $phone !== '' ? " on {$phone}" : '' }}.</p>
+                        @auth<p role="alert"><strong>The customer's saved mobile number is incomplete. Correct it under Customers, and they can accept here.</strong></p>@endauth
                     @else
-                        <form method="post" action="{{ URL::signedRoute('CustomPackage.accept', $record, absolute: false) }}">
-                            <input type="hidden" name="total" value="{{ $total }}">
-                            <label for="name">Write your name</label>
-                            <input class="pen" id="name" name="name" value="{{ old('name') }}" maxlength="100" autocomplete="name" required>
-                            @error('name')<p role="alert"><strong>{{ $message }}</strong></p>@enderror
-                            <button type="submit">Accept quotation</button>
-                            <p class="soft">You do not pay anything now. {{ $agency?->name }} will contact you.</p>
-                        </form>
-                    @endauth
+                        <p>Yes, I would like to go ahead with this package for <span class="pen">{{ $money($total) }}</span>.</p>
+                        @auth
+                            <p class="soft">Your customer accepts here with the mobile number you saved for them.</p>
+                        @else
+                            <form method="post" action="{{ URL::signedRoute('CustomPackage.accept', $record, absolute: false) }}">
+                                <input type="hidden" name="total" value="{{ $total }}">
+                                <label for="number">Your mobile number</label>
+                                <input class="pen" id="number" name="number" type="tel" value="{{ old('number') }}" maxlength="30" autocomplete="tel" aria-describedby="number-help" required>
+                                @error('number')<p role="alert"><strong>{{ $message }}</strong></p>@enderror
+                                <p class="soft" id="number-help">The number you gave to {{ $agency?->name }}, so we know it is you.</p>
+                                <label for="name">Your name (optional)</label>
+                                <input class="pen" id="name" name="name" value="{{ old('name') }}" maxlength="100" autocomplete="name">
+                                @error('name')<p role="alert"><strong>{{ $message }}</strong></p>@enderror
+                                <button type="submit">Accept quotation</button>
+                                <p class="soft">You do not pay anything now. {{ $agency?->name }} will contact you.</p>
+                            </form>
+                        @endauth
+                    @endif
                 </div>
             @endif
         </div>
@@ -319,7 +328,7 @@
     </main>
 
     <div class="tray">
-        @if ($canAccept)<a href="#confirm">Accept quotation</a>@endif
+        @if ($canAccept && $customer?->numbers())<a href="#confirm">Accept quotation</a>@endif
         <button type="button" onclick="window.print()">Print or save PDF</button>
     </div>
 </body>
