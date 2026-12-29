@@ -27,7 +27,7 @@ class UpcomingArrivals extends TableWidget
                 TextColumn::make('customers.dateofarrival')->label('Arrives')->date('D, d M Y'),
                 TextColumn::make('customers.customer')->label('Customer')->searchable(),
                 TextColumn::make('customers.number')->label('Contact')->prefix('+91-'),
-                TextColumn::make('name')->label('Package'),
+                TextColumn::make('name')->label('Custom package'),
                 TextColumn::make('nights')->suffix(' nights'),
                 TextColumn::make('voucher')->label('Booking')->badge()
                     ->formatStateUsing(fn ($state) => $state ? 'Confirmed' : 'Not confirmed')

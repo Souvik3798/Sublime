@@ -9,7 +9,7 @@ use Flowframe\Trend\TrendValue;
 
 class TotalCustomPackage extends ChartWidget
 {
-    protected static ?string $heading = 'Packages created';
+    protected static ?string $heading = 'Custom packages created';
 
     protected static ?int $sort = 5;
 
@@ -65,7 +65,7 @@ class TotalCustomPackage extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Packages',
+                    'label' => 'Custom packages',
                     'data' => $data->map(fn (TrendValue $value) => $value->aggregate),
                     'borderColor' => '#0284c7',
                     'pointBackgroundColor' => '#0284c7',

@@ -108,7 +108,7 @@ class PaymentResource extends Resource
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('package.name')
-                    ->label('Package'),
+                    ->label('Custom package'),
                 TextColumn::make('total_amount')
                     ->label('Package total')
                     ->prefix('₹')

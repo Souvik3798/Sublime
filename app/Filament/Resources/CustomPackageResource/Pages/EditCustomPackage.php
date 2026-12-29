@@ -19,10 +19,10 @@ class EditCustomPackage extends EditRecord
         return [
             Actions\DeleteAction::make(),
             Action::make('Save as New')
-                ->label('Save as new package')
+                ->label('Save as new custom package')
                 ->color('gray')
                 ->action(fn () => $this->saveAsNew($this->record))
-                ->successNotificationTitle('New package saved')
+                ->successNotificationTitle('New custom package saved')
         ];
     }
 

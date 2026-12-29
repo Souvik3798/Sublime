@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Http\Middleware\VerifyIsAdmin;
+use App\Models\User;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -16,26 +17,31 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-class OwnerPanelProvider extends PanelProvider
+class AgencyPanelProvider extends PanelProvider
 {
     use \App\Filament\Concerns\TourCraftLook;
 
     public function panel(Panel $panel): Panel
     {
+
         return $this->look($panel)
-            ->id('owner')
-            ->path('owner')
+            ->default()
+            ->id('admin')
+            ->path('admin')
+            ->profile()
+            ->login()
             ->userMenuItems([
                 MenuItem::make()
-                    ->label('Agency panel')
-                    ->icon('heroicon-o-cog-6-tooth')
-                    ->url('/admin')
+                    ->label('Admin panel')
+                    ->icon('heroicon-s-cog-6-tooth')
+                    ->url('/owner')
+                    ->visible(fn(): bool => (bool) auth()->user()?->isAdmin())
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
-            ->discoverResources(in: app_path('Filament/Owner/Resources'), for: 'App\\Filament\\Owner\\Resources')
-            ->discoverPages(in: app_path('Filament/Owner/Pages'), for: 'App\\Filament\\Owner\\Pages')
+            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
                 Pages\Dashboard::class,
             ])
@@ -50,7 +56,9 @@ class OwnerPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-                VerifyIsAdmin::class,
+            ])
+            ->authMiddleware([
+                Authenticate::class,
             ]);
     }
 }

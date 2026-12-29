@@ -108,7 +108,7 @@ class UserResource extends Resource
                     ->sortable()
                     ->searchable(),
                 Tables\Columns\TextColumn::make('custom_packages_count')
-                    ->label('Packages')
+                    ->label('Custom packages')
                     ->counts('customPackages')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('created_at')->label('Joined')->date('d M Y')

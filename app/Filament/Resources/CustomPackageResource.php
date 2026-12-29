@@ -69,11 +69,11 @@ class CustomPackageResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'Packages';
+    protected static ?string $navigationLabel = 'Custom packages';
 
-    protected static ?string $modelLabel = 'package';
+    protected static ?string $modelLabel = 'custom package';
 
-    protected static ?string $pluralModelLabel = 'packages';
+    protected static ?string $pluralModelLabel = 'custom packages';
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -782,7 +782,7 @@ class CustomPackageResource extends Resource
                     // New packages go step by step; saved ones can jump to any step and save from there.
                     ->skippable($form->getOperation() !== 'create')
                     ->submitAction($form->getOperation() === 'create'
-                        ? new HtmlString(Blade::render('<x-filament::button type="submit">Create package</x-filament::button>'))
+                        ? new HtmlString(Blade::render('<x-filament::button type="submit">Create custom package</x-filament::button>'))
                         : null)
                     ->extraAttributes(['class' => 'tc-steps'])
                     ->columnSpan(['2xl' => 3]),
@@ -799,7 +799,7 @@ class CustomPackageResource extends Resource
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('name')
-                    ->label('Package')
+                    ->label('Custom package')
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('customers.number')

@@ -20,7 +20,7 @@ class RecentQuotes extends TableWidget
             ->heading('Recent quotes')
             ->query(CustomPackageResource::getEloquentQuery()->with('customers')->latest())
             ->headerActions([
-                Action::make('New package')->url(CustomPackageResource::getUrl('create')),
+                Action::make('New custom package')->url(CustomPackageResource::getUrl('create')),
             ])
             ->columns([
                 CustomPackageResource::agencyColumn(),
@@ -34,6 +34,6 @@ class RecentQuotes extends TableWidget
             ])
             ->recordUrl(fn (CustomPackage $record) => CustomPackageResource::getUrl('edit', ['record' => $record]))
             ->paginated([5, 10, 25])->defaultPaginationPageOption(5)
-            ->emptyStateHeading('No packages yet');
+            ->emptyStateHeading('No custom packages yet');
     }
 }
