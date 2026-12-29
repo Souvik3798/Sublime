@@ -21,10 +21,10 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->agency = User::factory()->create(['name' => 'Island Agency', 'phone' => '9000000001', 'is_admin' => false]);
     Refund::create(['point' => 'No refund after arrival', 'user_id' => $this->agency->id]);
-    $customer = Customers::create(['customer' => 'Asha Rao', 'cid' => 'A', 'number' => '9', 'adults' => 2, 'childgreaterthan5' => 0,
-        'childlessthan5' => 0, 'dateofarrival' => '2027-01-10', 'dateofdeparture' => '2027-01-14', 'user_id' => $this->agency->id]);
+    $customer = Customers::create(['customer' => 'Asha Rao', 'cid' => 'A', 'number' => '9', 'user_id' => $this->agency->id]);
     [$this->package, $this->other] = collect(['One', 'Two'])->map(fn ($name) => CustomPackage::create([
-        'customers_id' => $customer->id, 'cid' => 'A', 'category_id' => Category::create(['name' => 'H', 'user_id' => $this->agency->id])->id,
+        'customers_id' => $customer->id, 'cid' => 'A', 'adults' => 2, 'childgreaterthan5' => 0, 'childlessthan5' => 0,
+        'dateofarrival' => '2027-01-10', 'dateofdeparture' => '2027-01-14', 'category_id' => Category::create(['name' => 'H', 'user_id' => $this->agency->id])->id,
         'days' => 5, 'nights' => 4, 'name' => $name, 'inclusions' => [], 'exclusions' => [], 'itinerary' => [], 'rooms' => [], 'cruz' => [],
         'vehicle' => [], 'luggage' => 0, 'place' => [], 'fee' => 0, 'price' => 0, 'margin' => 0, 'user_id' => $this->agency->id,
     ]))->all();
@@ -75,7 +75,7 @@ it('opens WhatsApp with the customer number and working link', function (string 
 
 it('shows section prices that add up to the total, without the margin', function () {
     $this->package->update(['price' => 1000, 'fee' => 333, 'margin' => 500, 'price_display' => 'sections']);
-    $price = PackagePrice::calculate($this->package->fresh()->attributesToArray(), $this->package->customers);
+    $price = PackagePrice::calculate($this->package->fresh()->attributesToArray());
     $sections = PackagePrice::sellingSections($price);
 
     expect(array_sum($sections))->toBe((int) round($price['total']))
@@ -142,7 +142,7 @@ it('lets the customer accept the quotation and tells the agency once', function 
 it('stops taking confirmations for lost, booked or past trips', function (array $change, string $today, string $reason) {
     $this->travelTo($today);
     $this->package->forceFill($change)->save();
-    $this->get($this->link)->assertOk()->assertSee($reason)->assertDontSee('Accept quotation')->assertDontSee('under Customers')->assertDontSee('Reopen quote');
+    $this->get($this->link)->assertOk()->assertSee($reason)->assertDontSee('Accept quotation')->assertDontSee('Correct it in this custom package')->assertDontSee('Reopen quote');
     $this->post(URL::signedRoute('CustomPackage.accept', $this->package, absolute: false), ['name' => 'Asha', 'total' => 0])->assertRedirect();
     expect($this->package->fresh()->accepted_at)->toBeNull();
 })->with([
@@ -175,7 +175,7 @@ it('uses the customer name when none is written, and explains an incomplete save
 
 it('tells the agency how to open a past or lost quotation again', function () {
     $this->travelTo('2027-01-11');
-    $this->actingAs($this->agency)->get($this->link)->assertSee('Correct it under Customers');
+    $this->actingAs($this->agency)->get($this->link)->assertSee('Correct it in this custom package');
     $this->package->forceFill(['lost_at' => now()])->save();
     $this->get($this->link)->assertSee('Reopen quote');
 });

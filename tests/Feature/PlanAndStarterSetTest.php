@@ -38,9 +38,9 @@ beforeEach(function () {
     $this->starterRoom = ($this->room)($this->admin, 'Starter room', 3000);
     $this->template = PackageTemplate::create(['name' => 'Island escape', 'days' => 4, 'nights' => 3, 'inclusions' => ['Ferry'], 'exclusions' => ['Lunch'],
         'category_id' => Category::create(['name' => 'Honeymoon'] + $by)->id] + $by);
-    $customer = Customers::create(['customer' => 'Asha', 'cid' => 'A', 'number' => '9876543210', 'adults' => 2, 'childgreaterthan5' => 0, 'childlessthan5' => 0,
-        'dateofarrival' => now()->addDays(5), 'dateofdeparture' => now()->addDays(8), 'user_id' => $this->agency->id]);
-    $this->package = CustomPackage::create(['customers_id' => $customer->id, 'cid' => 'A', 'days' => 4, 'nights' => 3, 'name' => 'E', 'inclusions' => [], 'exclusions' => [],
+    $customer = Customers::create(['customer' => 'Asha', 'cid' => 'A', 'number' => '9876543210', 'user_id' => $this->agency->id]);
+    $this->package = CustomPackage::create(['customers_id' => $customer->id, 'cid' => 'A', 'adults' => 2, 'childgreaterthan5' => 0, 'childlessthan5' => 0,
+        'dateofarrival' => now()->addDays(5), 'dateofdeparture' => now()->addDays(8), 'days' => 4, 'nights' => 3, 'name' => 'E', 'inclusions' => [], 'exclusions' => [],
         'category_id' => Category::create(['name' => 'Family', 'user_id' => $this->agency->id])->id, 'cruz' => [], 'vehicle' => [], 'luggage' => 0, 'itinerary' => [],
         'rooms' => [], 'place' => [], 'fee' => 0, 'price' => 0, 'margin' => 0, 'user_id' => $this->agency->id]);
     $this->link = URL::signedRoute('CustomPackage.pdf.view', $this->package, absolute: false);

@@ -61,7 +61,9 @@ class PaymentResource extends Resource
                         if (!$package) {
                             return;
                         }
-                        return $package->pluck('name', 'id');
+                        // The same customer can take the same package twice, so the dates tell them apart.
+                        return $package->mapWithKeys(fn (CustomPackage $package) => [$package->id => $package->name
+                            . ($package->dateofarrival ? ', ' . $package->dateofarrival->format('d M Y') : '')]);
                     })
                     ->live()
                     ->required(),

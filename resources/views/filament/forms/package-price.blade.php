@@ -1,7 +1,6 @@
 @php
     $data = $getLivewire()->data ?? [];
-    $customer = App\Models\Customers::find($data['customers_id'] ?? null);
-    $price = App\Support\PackagePrice::calculate($data, $customer);
+    $price = App\Support\PackagePrice::calculate($data);
     $money = fn ($amount) => '₹' . number_format($amount);
 @endphp
 
@@ -32,10 +31,10 @@
     <div class="tc-totals" aria-live="polite">
         <div>Package total <strong>{{ $money($price['total']) }}</strong></div>
         <div>
-            @if ($customer)
+            @if ((int) ($data['adults'] ?? 0) > 0)
                 Per person ({{ $price['payingPersons'] }}) <strong>{{ $money($price['perPerson']) }}</strong>
             @else
-                Choose a customer to see the full price
+                Add the number of adults to see the full price
             @endif
         </div>
     </div>

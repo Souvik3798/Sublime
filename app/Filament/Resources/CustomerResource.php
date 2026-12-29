@@ -10,18 +10,22 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Str;
 
 class CustomerResource extends Resource
 {
     use \App\Filament\Concerns\OwnRecordsOnly;
+
+    public const DELETE_WARNING = 'This also deletes all their custom packages and quotations. It cannot be undone.';
 
     protected static ?string $model = Customers::class;
 
@@ -61,29 +65,18 @@ class CustomerResource extends Resource
                 TextInput::make('number')
                     ->label('Mobile number')
                     ->prefix('+91')
-                    ->required(),
-                TextInput::make('adults')
-                    ->label('Adults')
                     ->required()
-                    ->numeric()
-                    ->minValue(1),
-                TextInput::make('childgreaterthan5')
-                    ->label('Children (5–12 years)')
-                    ->required()
-                    ->default(0)
-                    ->numeric(),
-                TextInput::make('childlessthan5')
-                    ->label('Children (2–5 years)')
-                    ->required()
-                    ->default(0)
-                    ->numeric(),
-                DatePicker::make('dateofarrival')
-                    ->label('Arrival date')
-                    ->required(),
-                DatePicker::make('dateofdeparture')
-                    ->label('Departure date')
-                    ->required()
-                    ->afterOrEqual('dateofarrival'),
+                    ->rule(fn (Get $get, ?Model $record) => function ($attribute, $value, $fail) use ($get, $record) {
+                        $saved = Customers::where('user_id', $record?->user_id ?? auth()->user()?->agencyId())->where('customer', trim((string) $get('customer')))
+                            ->whereKeyNot($record instanceof Customers ? $record->id : null)->get();
+                        if ($saved->contains(fn (Customers $customer) => $customer->hasNumber((string) $value))) {
+                            $fail('This customer is already saved. Choose them from the list and add the new trip in a custom package.');
+                        }
+                    }),
+                TextInput::make('email')
+                    ->label('Email')
+                    ->email()
+                    ->maxLength(255),
                 Hidden::make('user_id')
                     ->default(auth()->user()?->agencyId())
                 ]),
@@ -108,18 +101,13 @@ class CustomerResource extends Resource
                     ->sortable()
                     ->prefix('+91')
                     ->label('Mobile number'),
-                TextColumn::make('dateofarrival')
+                TextColumn::make('email')
                     ->searchable()
+                    ->placeholder('Not added'),
+                TextColumn::make('custompackage_count')
+                    ->counts('custompackage')
                     ->sortable()
-                    ->date()
-                    ->label('Arrival date'),
-                TextColumn::make('dateofdeparture')
-                    ->searchable()
-                    ->date()
-                    ->sortable()
-                    ->label('Departure date')
-
-
+                    ->label('Packages'),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
                 static::agencyFilter(),
@@ -130,7 +118,8 @@ class CustomerResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->modalDescription(self::DELETE_WARNING),
                 ]),
             ])
             ->emptyStateActions([

@@ -57,6 +57,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
 
 class CustomPackageResource extends Resource
@@ -99,7 +100,8 @@ class CustomPackageResource extends Resource
                                 Hidden::make('user_id')
                                     ->default(auth()->user()?->agencyId()),
                                 Select::make('cid')
-                                    ->options(static::own(Customers::query())->pluck('customer', 'cid'))
+                                    ->options(fn () => static::own(Customers::query())->latest('id')->get()
+                                        ->mapWithKeys(fn (Customers $customer) => [$customer->cid => "{$customer->customer}, {$customer->number}"]))
                                     ->searchable()
                                     ->live()
                                     ->label('Customer')
@@ -112,13 +114,6 @@ class CustomPackageResource extends Resource
                                             return;
                                         }
                                         self::populateCustomerData(static::own(Customers::query())->where('cid', $state)->first(), $set);
-                                        if (($nights = self::tripNights($get('customers_id'))) !== null) {
-                                            $set('nights', $nights);
-                                            $set('days', $nights + 1);
-                                        }
-                                        if ($get('vehicle')) {
-                                            self::updateVehiclePrice($get, $set);
-                                        }
                                     })
                                     // Customer IDs can repeat between agencies, so a saved package keeps its own linked customer.
                                     ->afterStateHydrated(fn (?CustomPackage $record, Forms\Set $set) => self::populateCustomerData($record?->customers, $set)),
@@ -128,29 +123,44 @@ class CustomPackageResource extends Resource
                                     ->disabled(),
                                 TextInput::make('adults')
                                     ->label('Adults')
-                                    ->numeric()
-                                    ->disabled()
-                                    ->default(0)
-                                    ->live()
-                                    ->reactive(),
+                                    ->required()
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn (Forms\Get $get, Set $set) => self::groupChanged($get, $set)),
                                 TextInput::make('childgreaterthan5')
                                     ->label('Children (5–12 years)')
-                                    ->disabled()
-                                    ->placeholder('If none, please type 0')
+                                    ->required()
+                                    ->integer()
+                                    ->minValue(0)
                                     ->default(0)
-                                    ->numeric(),
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn (Forms\Get $get, Set $set) => self::groupChanged($get, $set)),
                                 TextInput::make('childlessthan5')
                                     ->label('Children (2–5 years)')
-                                    ->disabled()
-                                    ->placeholder('If none, please type 0')
+                                    ->required()
+                                    ->integer()
+                                    ->minValue(0)
                                     ->default(0)
-                                    ->numeric(),
-                                TextInput::make('dateofarrival')
+                                    ->live(onBlur: true),
+                                DatePicker::make('dateofarrival')
                                     ->label('Arrival date')
-                                    ->disabled(),
-                                TextInput::make('dateofdeparture')
+                                    ->required()
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn (Forms\Get $get, Set $set) => self::datesChanged($get, $set)),
+                                DatePicker::make('dateofdeparture')
                                     ->label('Departure date')
-                                    ->disabled(),
+                                    ->required()
+                                    // Some old trips were saved with wrong dates; they can still be edited until the dates are touched.
+                                    ->rule(fn (Forms\Get $get, ?CustomPackage $record) => function ($attribute, $value, $fail) use ($get, $record) {
+                                        $saved = [$record?->dateofarrival?->toDateString(), $record?->dateofdeparture?->toDateString()];
+                                        $dates = array_map(fn ($date) => $date ? Carbon::parse($date)->toDateString() : null, [$get('dateofarrival'), $value]);
+                                        if ($dates !== $saved && $dates[0] && $dates[1] < $dates[0]) {
+                                            $fail('The departure date must be on or after the arrival date.');
+                                        }
+                                    })
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn (Forms\Get $get, Set $set) => self::datesChanged($get, $set)),
                             ])->columns(3),
 
 
@@ -197,8 +207,8 @@ class CustomPackageResource extends Resource
                                         if ($packs->count() > 0) {
                                             $set('inclusions', $inclusions);
                                             $set('exclusions', $exclusions);
-                                            // The customer's travel dates decide the length when they are known.
-                                            if (self::tripNights($get('customers_id')) === null) {
+                                            // The travel dates decide the length when they are known.
+                                            if (self::tripNights($get) === null) {
                                                 $set('days', $day);
                                                 $set('nights', $night);
                                             }
@@ -829,7 +839,7 @@ class CustomPackageResource extends Resource
                     ->prefix('+91-')
                     ->sortable()
                     ->searchable(),
-                TextColumn::make('customers.dateofarrival')
+                TextColumn::make('dateofarrival')
                     ->label('Arrives')
                     ->date('d M Y')
                     ->sortable(),
@@ -951,23 +961,33 @@ class CustomPackageResource extends Resource
         if ($customer) {
             $set('customers_id', $customer->id);
             $set('number', $customer->number);
-            $set('adults', $customer->adults);
-            $set('childgreaterthan5', $customer->childgreaterthan5);
-            $set('childlessthan5', $customer->childlessthan5);
-            $set('dateofarrival', $customer->dateofarrival?->format('F d, Y'));
-            $set('dateofdeparture', $customer->dateofdeparture?->format('F d, Y'));
         }
     }
 
-    private static function tripNights($customerId): ?int
+    private static function tripNights(Get $get): ?int
     {
-        $customer = Customers::find($customerId);
-        if (! $customer?->dateofarrival || ! $customer->dateofdeparture) {
+        if (blank($get('dateofarrival')) || blank($get('dateofdeparture'))) {
             return null;
         }
-        $nights = (int) $customer->dateofarrival->diffInDays($customer->dateofdeparture);
+        $nights = (int) Carbon::parse($get('dateofarrival'))->startOfDay()->diffInDays(Carbon::parse($get('dateofdeparture'))->startOfDay());
 
         return $nights >= 0 ? $nights : null;
+    }
+
+    private static function datesChanged(Get $get, Set $set): void
+    {
+        if (($nights = self::tripNights($get)) !== null) {
+            $set('nights', $nights);
+            $set('days', $nights + 1);
+        }
+    }
+
+    // The vehicle price depends on the group size.
+    private static function groupChanged(Get $get, Set $set): void
+    {
+        if ($get('vehicle')) {
+            self::updateVehiclePrice($get, $set);
+        }
     }
 
     // Hotels are shared but room prices are private: only the package's own agency's, plus rooms already saved on it.
@@ -990,8 +1010,7 @@ class CustomPackageResource extends Resource
 
     private static function updateVehiclePrice(Forms\Get $get, Set $set): void
     {
-        $customer = Customers::find($get('customers_id'));
-        $people = (int) $customer?->adults + (int) $customer?->childgreaterthan5;
+        $people = (int) $get('adults') + (int) $get('childgreaterthan5');
         $price = PackagePrice::vehicles($get('vehicle') ?? [], $people);
         $set('price', $price);
 

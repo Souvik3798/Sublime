@@ -17,27 +17,28 @@ beforeEach(function () {
     [$this->agency, $this->other] = User::factory(2)->create(['is_admin' => false]);
     $this->actingAs($this->agency);
     Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->person = ['customer' => 'Asha Rao', 'cid' => 'A', 'number' => '9', 'adults' => 2, 'childgreaterthan5' => 0,
-        'childlessthan5' => 0, 'dateofarrival' => '2027-01-10', 'dateofdeparture' => '2027-01-14'];
+    $this->person = ['customer' => 'Asha Rao', 'cid' => 'A', 'number' => '9876543210'];
+    $this->trip = ['adults' => 2, 'childgreaterthan5' => 0, 'childlessthan5' => 0, 'dateofarrival' => '2027-01-10', 'dateofdeparture' => '2027-01-14'];
     $this->template = fn (User $user, int $days) => PackageTemplate::create(['name' => 'Classic', 'days' => $days, 'nights' => $days - 1,
         'inclusions' => ["By {$user->id}"], 'exclusions' => ['x'], 'user_id' => $user->id,
         'category_id' => Category::create(['name' => 'H', 'user_id' => $user->id])->id]);
 });
 
-it('adds a customer from the package form and fills the trip length', function () {
+it('adds a customer from the package form, and the dates fill the trip length', function () {
     Livewire::test(CreateCustomPackage::class)
         ->callFormComponentAction('cid', 'createOption', ['customer' => 'New Guest'] + $this->person + ['user_id' => $this->other->id])
         ->assertHasNoFormComponentActionErrors()
         ->assertSet('data.customers_id', Customers::sole()->id)
+        ->set('data.dateofarrival', '2027-01-10')->set('data.dateofdeparture', '2027-01-14')
         ->assertSet('data.days', 5)->assertSet('data.nights', 4);
 
     expect(Customers::sole()->user_id)->toBe($this->agency->id);
 });
 
-it('refuses a customer who leaves before arriving', function () {
+it('refuses a trip that ends before it starts or has no adult', function () {
     Livewire::test(CreateCustomPackage::class)
-        ->callFormComponentAction('cid', 'createOption', ['dateofdeparture' => '2027-01-01'] + $this->person)
-        ->assertHasFormComponentActionErrors(['dateofdeparture']);
+        ->set('data.adults', 0)->set('data.dateofarrival', '2027-01-10')->set('data.dateofdeparture', '2027-01-01')
+        ->goToNextWizardStep()->assertHasFormErrors(['adults', 'dateofdeparture']);
 });
 
 it('keeps the travel dates over the template length and uses only own templates', function () {
@@ -47,7 +48,7 @@ it('keeps the travel dates over the template length and uses only own templates'
 
     Livewire::test(CreateCustomPackage::class)
         ->set('data.name', 'Classic')->assertSet('data.days', 7)->assertSet('data.inclusions', ["By {$this->agency->id}"])
-        ->set('data.cid', 'A')->assertSet('data.days', 5)
+        ->set('data.cid', 'A')->set('data.dateofarrival', '2027-01-10')->set('data.dateofdeparture', '2027-01-14')->assertSet('data.days', 5)
         ->set('data.name', '')->set('data.name', 'Classic')->assertSet('data.days', 5);
 });
 
@@ -65,7 +66,7 @@ it('stops at the customer step until one is chosen', function () {
 
 it('shows the review and keeps saving available when editing', function () {
     $customer = Customers::create($this->person + ['user_id' => $this->agency->id]);
-    $package = CustomPackage::create([
+    $package = CustomPackage::create($this->trip + [
         'customers_id' => $customer->id, 'cid' => 'A', 'category_id' => ($this->template)($this->agency, 7)->category_id,
         'days' => 6, 'nights' => 5, 'name' => 'Escape', 'inclusions' => ['a'], 'exclusions' => ['b'], 'itinerary' => [], 'rooms' => null,
         'cruz' => [], 'vehicle' => [], 'luggage' => 0, 'place' => [], 'fee' => 0, 'price' => 0, 'margin' => 100, 'user_id' => $this->agency->id,
@@ -79,14 +80,52 @@ it('shows the review and keeps saving available when editing', function () {
 
 it('keeps the saved customer when another agency has the same customer ID', function () {
     $saved = Customers::withoutEvents(fn () => Customers::create($this->person + ['user_id' => $this->other->id]));
-    Customers::create(['adults' => 9] + $this->person + ['user_id' => $this->agency->id]);
-    $package = CustomPackage::create([
+    Customers::create(['number' => '9123456789'] + $this->person + ['user_id' => $this->agency->id]);
+    $package = CustomPackage::create($this->trip + [
         'customers_id' => $saved->id, 'cid' => 'A', 'category_id' => ($this->template)($this->agency, 7)->category_id,
         'days' => 6, 'nights' => 5, 'name' => 'Escape', 'inclusions' => ['a'], 'exclusions' => ['b'], 'itinerary' => [], 'rooms' => null,
         'cruz' => [], 'vehicle' => [], 'luggage' => 0, 'place' => [], 'fee' => 0, 'price' => 0, 'margin' => 100, 'user_id' => $this->agency->id,
     ]);
 
     Livewire::test(EditCustomPackage::class, ['record' => $package->id])
-        ->assertSet('data.adults', 2)->call('save')->assertHasNoFormErrors();
+        ->assertSet('data.number', '9876543210')->call('save')->assertHasNoFormErrors();
     expect($package->refresh()->customers_id)->toBe($saved->id);
+});
+
+it('keeps one customer for many trips, each with its own dates and people', function () {
+    $customer = Customers::create($this->person + ['user_id' => $this->agency->id]);
+    $category = ($this->template)($this->agency, 7)->category_id;
+    foreach ([['2027-01-10', '2027-01-14', 2], ['2027-08-01', '2027-08-04', 5]] as [$arrives, $leaves, $adults]) {
+        Livewire::test(CreateCustomPackage::class)->set('data.cid', 'A')
+            ->set('data.dateofarrival', $arrives)->set('data.dateofdeparture', $leaves)
+            ->fillForm(['adults' => $adults, 'category_id' => $category, 'name' => 'Escape', 'inclusions' => ['a'], 'exclusions' => ['b'], 'margin' => 100, 'luggage' => 0])
+            ->call('create')->assertHasNoFormErrors();
+    }
+
+    expect(Customers::count())->toBe(1)
+        ->and($customer->custompackage()->orderBy('id')->get()->map(fn ($trip) => [$trip->dateofarrival->toDateString(), $trip->adults, $trip->nights])->all())
+        ->toEqual([['2027-01-10', 2, 4], ['2027-08-01', 5, 3]]);
+});
+
+it('does not save the same customer twice, but allows a shared number', function () {
+    Customers::create($this->person + ['user_id' => $this->agency->id]);
+    $add = fn (string $name) => Livewire::test(CreateCustomPackage::class)
+        ->callFormComponentAction('cid', 'createOption', ['customer' => $name, 'cid' => 'B', 'number' => '+91 98765 43210']);
+
+    $add('Asha Rao')->assertHasFormComponentActionErrors(['number']);
+    $add('Ravi Rao')->assertHasNoFormComponentActionErrors();
+    expect(Customers::count())->toBe(2);
+});
+
+it('still saves an old trip with wrong dates, until the dates are changed', function () {
+    $customer = Customers::create($this->person + ['user_id' => $this->agency->id]);
+    $package = CustomPackage::create(['dateofdeparture' => '2026-12-01'] + $this->trip + [
+        'customers_id' => $customer->id, 'cid' => 'A', 'category_id' => ($this->template)($this->agency, 7)->category_id,
+        'days' => 6, 'nights' => 5, 'name' => 'Escape', 'inclusions' => ['a'], 'exclusions' => ['b'], 'itinerary' => [], 'rooms' => null,
+        'cruz' => [], 'vehicle' => [], 'luggage' => 0, 'place' => [], 'fee' => 0, 'price' => 0, 'margin' => 100, 'user_id' => $this->agency->id,
+    ]);
+
+    Livewire::test(EditCustomPackage::class, ['record' => $package->id])
+        ->set('data.dateofdeparture', '2026-12-02')->call('save')->assertHasFormErrors(['dateofdeparture'])
+        ->set('data.dateofdeparture', '2026-12-01')->call('save')->assertHasNoFormErrors();
 });

@@ -20,16 +20,14 @@ beforeEach(function () {
     $this->user = User::factory()->create(['is_admin' => false]);
     $this->actingAs($this->user);
     Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->customer = fn (string $cid, int $adults, int $children = 0, int $infants = 0) => Customers::create([
-        'customer' => $cid, 'cid' => $cid, 'number' => '9', 'adults' => $adults, 'childgreaterthan5' => $children,
-        'childlessthan5' => $infants, 'dateofarrival' => '2027-01-10', 'dateofdeparture' => '2027-01-14', 'user_id' => $this->user->id,
-    ]);
+    $this->customer = fn (string $cid) => Customers::create(['customer' => $cid, 'cid' => $cid, 'number' => '9', 'user_id' => $this->user->id]);
     $this->cab = fn (array $prices) => Cab::create(['Title' => 'Cab', 'user_id' => $this->user->id, 'price' => collect($prices)
         ->map(fn ($price, $seats) => ['vehicle_type' => (string) $seats, 'price' => $price])->values()->all()])->id;
 });
 
 it('prices every part of a package', function () {
     $result = PackagePrice::calculate([
+        'adults' => 2, 'childgreaterthan5' => 1, 'childlessthan5' => 1,
         'rooms' => [['price' => '4000', 'no_of_room' => '2', 'adult_mattress_price' => 500, 'extra_person_mattress' => 100,
             'child_with_mattress_price' => 200, 'surge_charges' => 300, 'gala_dinner_24_dec' => 50, 'gala_dinner_31_dec' => 50]],
         'price' => 2500, 'luggage' => 500,
@@ -38,7 +36,7 @@ it('prices every part of a package', function () {
         'addons' => [['price' => 1500]],
         'water_sports' => [['adult_price' => 1000, 'child_5_12_price' => 500, 'child_2_5_price' => 200, 'infant_price' => 50]],
         'margin' => 250,
-    ], ($this->customer)('A', 2, 1, 1));
+    ]);
 
     expect($result['lines'])->toEqual(['Hotels' => 9200, 'Vehicles & luggage' => 3000, 'Cruise' => 3100, 'Entry fees' => 400,
         'Add-ons' => 1500, 'Water sports' => 2750, 'Margin' => 1000])
@@ -48,7 +46,7 @@ it('prices every part of a package', function () {
 });
 
 it('copes with blank and half typed values', function () {
-    expect(PackagePrice::calculate(['price' => '', 'fee' => '-', 'rooms' => null, 'addons' => [['price' => null]]], null)['total'])->toEqual(0);
+    expect(PackagePrice::calculate(['price' => '', 'fee' => '-', 'rooms' => null, 'addons' => [['price' => null]], 'adults' => ''])['total'])->toEqual(0);
 });
 
 it('picks the vehicle price for the group size', function (int $people, ?int $price) {
@@ -63,10 +61,9 @@ it('falls back to the 17 seater, and never quotes zero for a missing size', func
 });
 
 it('updates the total live while the form is filled', function () {
-    ($this->customer)('A', 2);
     $page = Livewire::test(CreateCustomPackage::class)
-        ->assertSee('Choose a customer')
-        ->set('data.cid', 'A')->set('data.margin', 0)->assertSeeHtml('<strong>₹0</strong>')
+        ->assertSee('Add the number of adults')
+        ->set('data.adults', 2)->set('data.margin', 0)->assertSeeHtml('<strong>₹0</strong>')
         ->set('data.vehicle', [($this->cab)(['7' => 2500])])->assertSeeHtml('<strong>₹2,500</strong>')
         ->set('data.luggage', 500)->assertSeeHtml('<strong>₹3,000</strong>')
         ->set('data.addons', ['x' => ['price' => 1000]])->assertSeeHtml('<strong>₹4,000</strong>');
@@ -74,15 +71,11 @@ it('updates the total live while the form is filled', function () {
     $page->assertSeeHtml('<strong>₹2,000</strong>');
 });
 
-it('prices the vehicle again when the customer changes', function () {
-    ($this->customer)('small', 3);
-    ($this->customer)('large', 16);
-    ($this->customer)('huge', 30);
-
+it('prices the vehicle again when the group changes', function () {
     Livewire::test(CreateCustomPackage::class)
-        ->set('data.cid', 'small')->set('data.vehicle', [($this->cab)(['7' => 2500, '17' => 6000])])->assertSet('data.price', 2500)
-        ->set('data.cid', 'large')->assertSet('data.price', 6000)
-        ->set('data.cid', 'huge')->assertSet('data.price', null)->assertNotified();
+        ->set('data.adults', 3)->set('data.vehicle', [($this->cab)(['7' => 2500, '17' => 6000])])->assertSet('data.price', 2500)
+        ->set('data.childgreaterthan5', 13)->assertSet('data.price', 6000)
+        ->set('data.adults', 30)->assertSet('data.price', null)->assertNotified();
 });
 
 it('clears choices that no longer match', function () {
@@ -100,10 +93,11 @@ it('clears choices that no longer match', function () {
 });
 
 it('saves without the optional sections and shows the same price when edited and in the document', function () {
-    $customer = ($this->customer)('A', 2);
+    $customer = ($this->customer)('A');
     $category = Category::create(['name' => 'Honeymoon', 'user_id' => $this->user->id]);
 
     Livewire::test(CreateCustomPackage::class)->set('data.cid', 'A')->fillForm([
+        'adults' => 2, 'dateofarrival' => '2027-01-10', 'dateofdeparture' => '2027-01-14',
         'category_id' => $category->id, 'name' => 'Escape', 'days' => 5, 'nights' => 4, 'inclusions' => ['a'], 'exclusions' => ['b'],
         'margin' => 500, 'luggage' => 7000,
     ])->call('create')->assertHasNoFormErrors();

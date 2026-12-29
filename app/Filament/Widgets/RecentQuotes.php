@@ -29,7 +29,7 @@ class RecentQuotes extends TableWidget
                     ->description(fn (CustomPackage $record) => $record->name),
                 TextColumn::make('total')
                     ->state(fn (CustomPackage $record) => '₹' . number_format(
-                        PackagePrice::calculate($record->attributesToArray(), $record->customers)['total']
+                        PackagePrice::calculate($record->attributesToArray())['total']
                     )),
                 TextColumn::make('created_at')->label('Created')->since(),
                 TextColumn::make('booking')->badge()

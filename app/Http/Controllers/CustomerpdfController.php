@@ -27,7 +27,7 @@ class CustomerpdfController extends Controller
         // The agency can open the same link, but only the customer can say yes.
         abort_if(auth()->check(), 403);
         $page = redirect(URL::signedRoute('CustomPackage.pdf.view', $record, absolute: false) . '#confirm');
-        $total = (int) round(PackagePrice::calculate($record->attributesToArray(), $record->customers)['total']);
+        $total = (int) round(PackagePrice::calculate($record->attributesToArray())['total']);
 
         if (! $record->openForAcceptance()) {
             return $page;

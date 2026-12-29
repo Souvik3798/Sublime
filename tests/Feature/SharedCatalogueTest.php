@@ -32,10 +32,10 @@ beforeEach(function () {
     $this->room = fn (Hotel $hotel, User $user, int $cp) => RoomCategory::create(['category' => "Room {$cp}", 'hotel_id' => $hotel->id, 'cp' => $cp,
         'map' => $cp, 'ap' => $cp, 'user_id' => $user->id]);
     $this->package = function (User $user, array $rooms) {
-        $customer = Customers::create(['customer' => 'G', 'cid' => uniqid(), 'number' => '9', 'adults' => 2, 'childgreaterthan5' => 0, 'childlessthan5' => 0,
-            'dateofarrival' => '2027-01-01', 'dateofdeparture' => '2027-01-05', 'user_id' => $user->id]);
+        $customer = Customers::create(['customer' => 'G', 'cid' => uniqid(), 'number' => '9', 'user_id' => $user->id]);
 
-        return CustomPackage::create(['customers_id' => $customer->id, 'cid' => $customer->cid, 'days' => 5, 'nights' => 4, 'name' => 'E', 'inclusions' => [],
+        return CustomPackage::create(['customers_id' => $customer->id, 'cid' => $customer->cid, 'adults' => 2, 'childgreaterthan5' => 0, 'childlessthan5' => 0,
+            'dateofarrival' => '2027-01-01', 'dateofdeparture' => '2027-01-05', 'days' => 5, 'nights' => 4, 'name' => 'E', 'inclusions' => [],
             'category_id' => Category::create(['name' => 'H', 'user_id' => $user->id])->id, 'exclusions' => [], 'cruz' => [], 'vehicle' => [], 'luggage' => 0,
             'itinerary' => [['days' => '1', 'destination' => 'Havelock']], 'rooms' => $rooms, 'place' => [], 'fee' => 0, 'price' => 0, 'margin' => 1, 'user_id' => $user->id]);
     };

@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Carbon;
 
 class CustomPackage extends Model
 {
@@ -16,6 +15,11 @@ class CustomPackage extends Model
     protected $fillable = [
         'customers_id',
         'cid',
+        'adults',
+        'childgreaterthan5',
+        'childlessthan5',
+        'dateofarrival',
+        'dateofdeparture',
         'category_id',
         'days',
         'nights',
@@ -52,6 +56,8 @@ class CustomPackage extends Model
         'addons' => 'array',
         'place' => 'array',
         'water_sports' => 'array',
+        'dateofarrival' => 'date',
+        'dateofdeparture' => 'date',
         'viewed_at' => 'datetime',
         'lost_at' => 'datetime',
         'accepted_at' => 'datetime',
@@ -79,9 +85,7 @@ class CustomPackage extends Model
 
     public function openForAcceptance(): bool
     {
-        $arrival = $this->customers?->dateofarrival;
-
-        return ! $this->voucher && ! $this->lost_at && ! ($arrival && Carbon::parse($arrival)->endOfDay()->isPast());
+        return ! $this->voucher && ! $this->lost_at && ! $this->dateofarrival?->endOfDay()->isPast();
     }
 
     public function category(): BelongsTo

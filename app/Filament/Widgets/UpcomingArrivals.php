@@ -3,7 +3,6 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Resources\CustomPackageResource;
-use App\Models\Customers;
 use App\Models\CustomPackage;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -20,11 +19,11 @@ class UpcomingArrivals extends TableWidget
         return $table
             ->heading('Upcoming arrivals')
             ->query(CustomPackageResource::getEloquentQuery()->with('customers')->whereNull('lost_at')
-                ->whereHas('customers', fn ($query) => $query->whereDate('dateofarrival', '>=', today('Asia/Kolkata')))
-                ->orderBy(Customers::select('dateofarrival')->whereColumn('customers.id', 'custom_packages.customers_id')))
+                ->whereDate('dateofarrival', '>=', today('Asia/Kolkata'))
+                ->orderBy('dateofarrival'))
             ->columns([
                 CustomPackageResource::agencyColumn(),
-                TextColumn::make('customers.dateofarrival')->label('Arrives')->date('D, d M Y'),
+                TextColumn::make('dateofarrival')->label('Arrives')->date('D, d M Y'),
                 TextColumn::make('customers.customer')->label('Customer')->searchable(),
                 TextColumn::make('customers.number')->label('Contact')->prefix('+91-'),
                 TextColumn::make('name')->label('Custom package'),

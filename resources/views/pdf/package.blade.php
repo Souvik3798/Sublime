@@ -1,7 +1,7 @@
 @php
     $money = fn ($amount) => '₹' . \Illuminate\Support\Number::format(round($amount), locale: 'en_IN');
-    $arrival = $customer?->dateofarrival;
-    $departure = $customer?->dateofdeparture;
+    $arrival = $record->dateofarrival;
+    $departure = $record->dateofdeparture;
     $phone = trim((string) $agency?->phone);
     $number = \App\Support\WhatsApp::number($phone);
     $total = (int) round($price['total']);
@@ -192,7 +192,7 @@
             <div class="after">
                 <p>Rupees <span class="pen">{{ $words }} only</span></p>
                 @if ($price['payingPersons'] > 1)
-                    <p>That is <strong>{{ $money($price['perPerson']) }} per person</strong> for {{ $price['payingPersons'] }} travellers{{ (int) $customer?->childlessthan5 ? ' aged 5 and over' : '' }}.</p>
+                    <p>That is <strong>{{ $money($price['perPerson']) }} per person</strong> for {{ $price['payingPersons'] }} travellers{{ (int) $record->childlessthan5 ? ' aged 5 and over' : '' }}.</p>
                 @endif
             </div>
             <div class="sign">
@@ -241,7 +241,7 @@
                     @auth
                         <p role="alert"><strong>{{ $record->lost_at
                             ? 'You marked this quote as lost. Choose "Reopen quote" in the package list, and your customer can accept here.'
-                            : 'The arrival date is over. Correct it under Customers, and your customer can accept here.' }}</strong></p>
+                            : 'The arrival date is over. Correct it in this custom package, and your customer can accept here.' }}</strong></p>
                     @endauth
                 </div>
             @endif

@@ -3,16 +3,15 @@
 namespace App\Support;
 
 use App\Models\Cab;
-use App\Models\Customers;
 
 // The one place a package is priced: used by the form's live summary and by the customer document.
 class PackagePrice
 {
-    public static function calculate(array $package, ?Customers $customer): array
+    public static function calculate(array $package): array
     {
-        $adults = (int) $customer?->adults;
-        $children = (int) $customer?->childgreaterthan5;
-        $infants = (int) $customer?->childlessthan5;
+        $adults = (int) self::num($package, 'adults');
+        $children = (int) self::num($package, 'childgreaterthan5');
+        $infants = (int) self::num($package, 'childlessthan5');
         $everyone = $adults + $children + $infants;
 
         $lines = [

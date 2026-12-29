@@ -15,17 +15,8 @@ class Customers extends Model
         'customer',
         'cid',
         'number',
-        'adults',
-        'childgreaterthan5',
-        'childlessthan5',
-        'dateofarrival',
-        'dateofdeparture',
+        'email',
         'user_id'
-    ];
-
-    protected $casts = [
-        'dateofarrival' => 'date',
-        'dateofdeparture' => 'date'
     ];
 
     /** The saved numbers as digits only, without incomplete ones. */

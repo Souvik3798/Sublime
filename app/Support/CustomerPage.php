@@ -28,7 +28,7 @@ class CustomerPage
     public static function data(CustomPackage $package): array
     {
         $customer = $package->customers;
-        $price = PackagePrice::calculate($package->attributesToArray(), $customer);
+        $price = PackagePrice::calculate($package->attributesToArray());
         $stays = static::stays($package);
 
         return [
@@ -60,12 +60,10 @@ class CustomerPage
 
     private static function travellers(CustomPackage $package): string
     {
-        $customer = $package->customers;
-
         return collect([
-            [(int) $customer?->adults, 'adult', 'adults', ''],
-            [(int) $customer?->childgreaterthan5, 'child', 'children', ' (5 to 12)'],
-            [(int) $customer?->childlessthan5, 'child', 'children', ' (under 5)'],
+            [(int) $package->adults, 'adult', 'adults', ''],
+            [(int) $package->childgreaterthan5, 'child', 'children', ' (5 to 12)'],
+            [(int) $package->childlessthan5, 'child', 'children', ' (under 5)'],
         ])->filter(fn ($group) => $group[0] > 0)
             ->map(fn ($group) => $group[0] . ' ' . ($group[0] === 1 ? $group[1] : $group[2]) . $group[3])
             ->join(', ');
@@ -131,9 +129,7 @@ class CustomerPage
 
     public static function date(CustomPackage $package, int $day): ?Carbon
     {
-        $arrival = $package->customers?->dateofarrival;
-
-        return $arrival ? Carbon::parse($arrival)->addDays(max(0, $day - 1)) : null;
+        return $package->dateofarrival?->addDays(max(0, $day - 1));
     }
 
     private static function ferries(CustomPackage $package): Collection

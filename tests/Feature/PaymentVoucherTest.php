@@ -24,12 +24,13 @@ function package(User $user, array $attributes = []): CustomPackage
 {
     $customer = Customers::create([
         'customer' => 'Asha Rao', 'cid' => fake()->uuid(), 'number' => '9000000000',
-        'adults' => 2, 'childgreaterthan5' => 0, 'childlessthan5' => 0,
-        'dateofarrival' => '2026-01-10', 'dateofdeparture' => '2026-01-14', 'user_id' => $user->id,
+        'user_id' => $user->id,
     ]);
 
     return CustomPackage::create($attributes + [
         'customers_id' => $customer->id, 'cid' => $customer->cid,
+        'adults' => 2, 'childgreaterthan5' => 0, 'childlessthan5' => 0,
+        'dateofarrival' => '2026-01-10', 'dateofdeparture' => '2026-01-14',
         'category_id' => Category::create(['name' => 'Honeymoon', 'user_id' => $user->id])->id,
         'days' => 5, 'nights' => 4, 'name' => 'Island Escape', 'inclusions' => [], 'exclusions' => [],
         'itinerary' => [], 'rooms' => [], 'cruz' => [], 'vehicle' => [], 'luggage' => 0, 'place' => [],

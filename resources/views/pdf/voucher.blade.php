@@ -55,9 +55,9 @@
     <h2>Guest &amp; Package</h2>
     <table class="grid">
         <tr><th>Guest</th><td>{{ $customer->customer }}</td><th>Mobile</th><td>+91-{{ $customer->number }}</td></tr>
-        <tr><th>Arrival</th><td>{{ $customer->dateofarrival?->format('d F, Y') ?? 'N/A' }}</td><th>Departure</th><td>{{ $customer->dateofdeparture?->format('d F, Y') ?? 'N/A' }}</td></tr>
+        <tr><th>Arrival</th><td>{{ $package->dateofarrival?->format('d F, Y') ?? 'N/A' }}</td><th>Departure</th><td>{{ $package->dateofdeparture?->format('d F, Y') ?? 'N/A' }}</td></tr>
         <tr><th>Package</th><td>{{ $package->name }}</td><th>Duration</th><td>{{ $package->days }} Days / {{ $package->nights }} Nights</td></tr>
-        <tr><th>Travellers</th><td colspan="3">{{ $customer->adults }} Adults, {{ $customer->childgreaterthan5 }} Children (5-12 yrs), {{ $customer->childlessthan5 }} Children (2-5 yrs)</td></tr>
+        <tr><th>Travellers</th><td colspan="3">{{ $package->adults }} Adults, {{ $package->childgreaterthan5 }} Children (5-12 yrs), {{ $package->childlessthan5 }} Children (2-5 yrs)</td></tr>
     </table>
 
     @if ($rooms->isNotEmpty())

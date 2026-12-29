@@ -22,10 +22,10 @@ beforeEach(function () {
     $this->owner = User::factory()->create(['is_admin' => true]);
 
     $this->trip = function (User $user, string $arrives, string $leaves) {
-        $customer = Customers::create(['customer' => 'Guest', 'cid' => uniqid(), 'number' => '9', 'adults' => 2, 'childgreaterthan5' => 0,
-            'childlessthan5' => 0, 'dateofarrival' => $arrives, 'dateofdeparture' => $leaves, 'user_id' => $user->id]);
+        $customer = Customers::create(['customer' => 'Guest', 'cid' => uniqid(), 'number' => '9', 'user_id' => $user->id]);
 
-        return CustomPackage::create(['customers_id' => $customer->id, 'cid' => $customer->cid, 'days' => 5, 'nights' => 4, 'name' => 'Escape',
+        return CustomPackage::create(['customers_id' => $customer->id, 'cid' => $customer->cid, 'adults' => 2, 'childgreaterthan5' => 0, 'childlessthan5' => 0,
+            'dateofarrival' => $arrives, 'dateofdeparture' => $leaves, 'days' => 5, 'nights' => 4, 'name' => 'Escape',
             'category_id' => Category::firstOrCreate(['name' => 'H', 'user_id' => $user->id])->id, 'inclusions' => [], 'exclusions' => [],
             'itinerary' => [], 'rooms' => null, 'cruz' => [], 'vehicle' => [], 'luggage' => 0, 'place' => [], 'fee' => 0, 'price' => 1000,
             'margin' => 100, 'user_id' => $user->id]);
