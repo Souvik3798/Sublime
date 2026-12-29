@@ -139,16 +139,16 @@ it('lets the customer accept the quotation and tells the agency once', function 
         ->removeTableFilters()->searchTable((string) $this->other->id)->assertCanSeeTableRecords([$this->other]);
 });
 
-it('stops taking confirmations for lost, booked or past trips', function (array $change, string $today) {
+it('stops taking confirmations for lost, booked or past trips', function (array $change, string $today, string $reason) {
     $this->travelTo($today);
     $this->package->forceFill($change)->save();
-    $this->get($this->link)->assertOk()->assertDontSee('Accept quotation');
+    $this->get($this->link)->assertOk()->assertSee($reason)->assertDontSee('Accept quotation')->assertDontSee('under Customers')->assertDontSee('Reopen quote');
     $this->post(URL::signedRoute('CustomPackage.accept', $this->package, absolute: false), ['name' => 'Asha', 'total' => 0])->assertRedirect();
     expect($this->package->fresh()->accepted_at)->toBeNull();
 })->with([
-    'lost' => [['lost_at' => '2027-01-01'], '2027-01-02'],
-    'booked' => [['voucher' => true], '2027-01-02'],
-    'past' => [[], '2027-01-11'],
+    'lost' => [['lost_at' => '2027-01-01'], '2027-01-02', 'This quotation is closed'],
+    'booked' => [['voucher' => true], '2027-01-02', 'Booking confirmed'],
+    'past' => [[], '2027-01-11', 'The travel dates have passed'],
 ]);
 
 it('knows the customer by any usual way of writing their number', function (string $saved, string $typed, bool $same) {
@@ -171,4 +171,11 @@ it('uses the customer name when none is written, and explains an incomplete save
     $this->package->customers->update(['number' => '9876543210']);
     $this->post(URL::signedRoute('CustomPackage.accept', $this->package, absolute: false), ['number' => '9876543210', 'total' => 0]);
     expect($this->package->fresh()->accepted_by)->toBe('Asha Rao');
+});
+
+it('tells the agency how to open a past or lost quotation again', function () {
+    $this->travelTo('2027-01-11');
+    $this->actingAs($this->agency)->get($this->link)->assertSee('Correct it under Customers');
+    $this->package->forceFill(['lost_at' => now()])->save();
+    $this->get($this->link)->assertSee('Reopen quote');
 });

@@ -234,6 +234,16 @@
                         @endauth
                     @endif
                 </div>
+            @else
+                <div class="confirm" id="confirm">
+                    <h2>{{ $record->lost_at ? 'This quotation is closed' : 'The travel dates have passed' }}</h2>
+                    <p>To plan this trip again, please contact {{ $agency?->name }}{{ $phone !== '' ? " on {$phone}" : '' }}.</p>
+                    @auth
+                        <p role="alert"><strong>{{ $record->lost_at
+                            ? 'You marked this quote as lost. Choose "Reopen quote" in the package list, and your customer can accept here.'
+                            : 'The arrival date is over. Correct it under Customers, and your customer can accept here.' }}</strong></p>
+                    @endauth
+                </div>
             @endif
         </div>
 
