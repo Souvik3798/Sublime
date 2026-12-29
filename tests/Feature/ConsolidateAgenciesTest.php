@@ -24,10 +24,10 @@ use Illuminate\Support\Facades\URL;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    Storage::fake('public');
     $this->storage = sys_get_temp_dir() . '/tourcraft-' . uniqid();
     File::makeDirectory("{$this->storage}/framework/views", 0700, true);
     app()->useStoragePath($this->storage);
+    Storage::fake('public');
     config(['app.maintenance.driver' => 'cache', 'app.maintenance.store' => 'array']);
 
     $this->admin = User::factory()->create(['email' => 'admin@gmail.com', 'is_admin' => true]);

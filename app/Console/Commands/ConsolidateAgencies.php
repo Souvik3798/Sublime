@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\DeduplicatesAdmin;
 use App\Support\PackagePrice;
+use Closure;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -18,11 +20,16 @@ use RuntimeException;
  */
 class ConsolidateAgencies extends Command
 {
+    use DeduplicatesAdmin;
+
     protected $signature = 'tourcraft:consolidate-agencies
         {--admin=admin@gmail.com : Email of the account that keeps everything}
         {--agencies= : IDs of the former agencies, for example 3,4,5. Needed with --apply}
         {--apply : Really make the changes}
         {--backup : Only make a backup of the database and the uploaded files}
+        {--deduplicate-admin : Merge the duplicate prices in Admin\'s own lists instead}
+        {--packages= : With --deduplicate-admin, stop unless Admin has this many packages}
+        {--customers= : With --deduplicate-admin, stop unless Admin has this many customers}
         {--verify : Only check the result of an earlier --apply}
         {--allow-missing-images : Continue although some photo files are already missing}';
 
@@ -91,6 +98,9 @@ class ConsolidateAgencies extends Command
 
                 return self::SUCCESS;
             }
+            if ($this->option('deduplicate-admin')) {
+                return $this->deduplicate();
+            }
             if ($this->agencies->isEmpty()) {
                 $this->info('Nothing to do: there are no former agencies left to move.');
 
@@ -116,7 +126,7 @@ class ConsolidateAgencies extends Command
 
         $this->agencies = DB::table('users')->where('id', '!=', $admin->id)->whereNull('agency_id')->orderBy('id')->get()->keyBy('id');
         if (blank($this->option('agencies'))) {
-            if ($this->option('apply') && $this->agencies->isNotEmpty()) {
+            if ($this->option('apply') && ! $this->option('deduplicate-admin') && $this->agencies->isNotEmpty()) {
                 throw new RuntimeException('Say which agencies to move, so a new one is never included by accident: --agencies=' . $this->agencies->keys()->join(','));
             }
 
@@ -135,31 +145,11 @@ class ConsolidateAgencies extends Command
 
     private function consolidate(): int
     {
-        $apply = $this->option('apply');
-        $this->line($apply ? '<comment>APPLY: changes will be saved.</comment>' : '<comment>DRY RUN: every change is undone at the end.</comment>');
-        $this->line('Keep:   #' . $this->admin . ' ' . $this->option('admin'));
         foreach ($this->agencies as $agency) {
             $this->line("Remove: #{$agency->id} {$agency->name}" . ($agency->is_admin ? ' (also has admin rights)' : ''));
         }
 
-        $this->line('Checking the database and the photos...');
-        $this->checkBeforeStart();
-        $folder = $this->folder($apply ? '' : '-dry-run');
-        if ($apply) {
-            if (! app()->isDownForMaintenance()) {
-                throw new RuntimeException('Close the site first, so nobody saves anything in between: php artisan down');
-            }
-            if (! $this->confirm("Move everything to Admin and remove these {$this->agencies->count()} logins?")) {
-                throw new RuntimeException('Stopped.');
-            }
-            $this->backUp($folder);
-        }
-
-        DB::beginTransaction();
-        try {
-            // Nobody can add a record to these accounts until this is finished.
-            DB::table('users')->lockForUpdate()->get();
-            $this->line('Moving everything to Admin...');
+        return $this->perform("Move everything to Admin and remove these {$this->agencies->count()} logins?", function (string $folder) {
             $before = $this->picture();
             $this->archive();
             $this->moveCatalogue();
@@ -177,15 +167,41 @@ class ConsolidateAgencies extends Command
             $this->check($before, $after);
             $this->removeAccounts($after);
             $this->saveReport($folder, $before['counts'], $after['counts']);
+        }, 'Done. Everything belongs to Admin now and the agency logins are removed.');
+    }
+
+    /** Checks, asks, backs up, and does $work in one transaction that a dry run undoes. */
+    private function perform(string $question, Closure $work, string $done): int
+    {
+        $this->merged = $this->touched = $this->conflicts = $this->warnings = [];
+        $apply = $this->option('apply');
+        $this->line($apply ? '<comment>APPLY: changes will be saved.</comment>' : '<comment>DRY RUN: every change is undone at the end.</comment>');
+        $this->line('Keep:   #' . $this->admin . ' ' . $this->option('admin'));
+        $this->line('Checking the database and the photos...');
+        $this->checkBeforeStart();
+        $folder = $this->folder($apply ? '' : '-dry-run');
+        if ($apply) {
+            if (! app()->isDownForMaintenance()) {
+                throw new RuntimeException('Close the site first, so nobody saves anything in between: php artisan down');
+            }
+            if (! $this->confirm($question)) {
+                throw new RuntimeException('Stopped.');
+            }
+            $this->backUp($folder);
+        }
+
+        $this->line('Working...');
+        DB::beginTransaction();
+        try {
+            // Nobody can add a record to any account until this is finished.
+            DB::table('users')->lockForUpdate()->get();
+            $changed = $work($folder) !== false;
             $apply ? DB::commit() : DB::rollBack();
         } catch (\Throwable $e) {
             DB::rollBack();
             throw $e instanceof RuntimeException ? $e : new RuntimeException($e->getMessage(), 0, $e);
         }
-
-        $this->info($apply
-            ? 'Done. Everything belongs to Admin now and the agency logins are removed.'
-            : 'Dry run finished: all checks passed and nothing was changed.');
+        $changed && $this->info($apply ? $done : 'Dry run finished: all checks passed and nothing was changed.');
 
         return self::SUCCESS;
     }
@@ -381,6 +397,8 @@ class ConsolidateAgencies extends Command
                 }
             }
             if ($changes) {
+                // Compared by name and price in check() instead.
+                $this->touched['custom_packages'][] = $package->id;
                 DB::table('custom_packages')->where('id', $package->id)
                     ->update(array_map(fn ($items) => json_encode($items, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION), $changes));
             }
@@ -467,6 +485,13 @@ class ConsolidateAgencies extends Command
     private function check(array $before, array $after): void
     {
         $failed = [];
+        // Photos of a merged hotel belong to the one that is kept.
+        $before['photos'] = collect($before['photos'])->map(function ($photo) {
+            [$hotel, $file] = explode('|', $photo, 2);
+
+            return ($this->merged['hotels'][$hotel] ?? $hotel) . "|{$file}";
+        })->unique()->sort()->values()->all();
+        $after['photos'] = collect($after['photos'])->sort()->values()->all();
         foreach ($before['packages'] as $id => $package) {
             if (($after['packages'][$id] ?? null) !== $package) {
                 $failed[] = "Package {$id} changed.";
@@ -478,7 +503,7 @@ class ConsolidateAgencies extends Command
             }
         }
         foreach ($before['admin'] as $table => $rows) {
-            if (array_diff_assoc($rows, $after['admin'][$table])) {
+            if (array_diff_assoc(Arr::except($rows, $this->touched[$table] ?? []), $after['admin'][$table])) {
                 $failed[] = "Admin's own records in {$table} changed.";
             }
         }
@@ -499,7 +524,7 @@ class ConsolidateAgencies extends Command
         if ($failed) {
             throw new RuntimeException("Check failed:\n- " . implode("\n- ", array_slice($failed, 0, 30)));
         }
-        $this->info('Checked: ' . count($after['packages']) . ' packages keep their total, dates, customer, items and payments; ' . count($after['photos']) . ' hotel photos kept; no broken links.');
+        $this->info('Checked: ' . count($after['packages']) . ' packages keep their total, dates, customer, items and payments; ' . count(array_unique(array_map(fn ($photo) => explode('|', $photo, 2)[1], $after['photos']))) . ' different hotel photos kept; no broken links.');
     }
 
     private function verifyEarlierRun(): int
