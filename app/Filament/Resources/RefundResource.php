@@ -23,31 +23,41 @@ class RefundResource extends Resource
 
     protected static ?string $model = Refund::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-receipt-refund';
-    protected static ?string $navigationGroup = 'Policy';
-    protected static ?string $label = 'Refund and Cancellation';
+    protected static ?string $navigationIcon = 'heroicon-o-receipt-refund';
+
+    protected static ?string $navigationGroup = 'Policies';
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $navigationLabel = 'Refund policy';
+
+    protected static ?string $modelLabel = 'refund policy point';
+
+    protected static ?string $pluralModelLabel = 'refund policy';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(1)->schema([
                 Forms\Components\Textarea::make('point')
-                    ->label('Please Enter the Policy Points')
+                    ->label('Policy points')
                     ->required()
                     ->columns(1)
                     ->rows(5)
                     ->default(fn($record) => $record ? $record->points()->pluck('point')->implode("\n") : null)
                     ->visibleOn('create'),
                 TextInput::make('point')
-                    ->label('Refund and Cancellation Policy')
+                    ->label('Policy point')
                     ->required()
                     ->visibleOn('edit')
                     ->columns(2),
                 Hidden::make('user_id')
                     ->default(auth()->id())
                     ->required(),
-            ])
-            ->columns(1);
+                ]),
+            ]);
     }
 
     public static function table(Table $table): Table
@@ -56,10 +66,12 @@ class RefundResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 Tables\Columns\TextColumn::make('point')
-                    ->label('Policy'),
+                    ->label('Policy point')
+                    ->wrap()
+                    ->searchable(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

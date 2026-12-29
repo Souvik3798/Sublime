@@ -1300,7 +1300,9 @@
                                         <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">{{ strtoupper($room['meal_plan'] ?? 'N/A') }}</span>
                                     </div>
                                     @php
-                                        $hotelImages = App\Models\HotelImage::where('hotel_id', $room['hotel_name'])->first();
+                                        // Photos are private to an agency; older packages can use another agency's room, with its photos.
+                                        $photos = App\Models\HotelImage::where('hotel_id', $room['hotel_name'])->get();
+                                        $hotelImages = $photos->firstWhere('user_id', $roomtype?->user_id) ?? $photos->firstWhere('user_id', $record->user_id);
                                     @endphp
                                     @if ($hotelImages && !empty($hotelImages->images))
                                         <table style="width: 100%; border-spacing: 8px; table-layout: fixed; margin-top: 10px;">

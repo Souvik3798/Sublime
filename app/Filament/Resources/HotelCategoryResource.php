@@ -16,29 +16,30 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class HotelCategoryResource extends Resource
 {
-    use \App\Filament\Concerns\OwnRecordsOnly;
+    use \App\Filament\Concerns\SharedCatalogue;
 
     protected static ?string $model = HotelCategory::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-home-modern';
+    protected static ?string $navigationIcon = 'heroicon-o-star';
 
     protected static ?string $navigationGroup = 'Hotels';
 
-    protected static ?string $navigationLabel = 'Hotel Type';
+    protected static ?int $navigationSort = 3;
 
-    protected static ?string $modelLabel = 'Hotel Type';
+    protected static ?string $navigationLabel = 'Hotel types';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?string $modelLabel = 'hotel type';
+
+    protected static ?string $pluralModelLabel = 'hotel types';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
-                Forms\Components\TextInput::make('category')
-                    ->label('Hotel Type')
-                    ->required(),
-                Hidden::make('user_id')
-                    ->default(auth()->id())
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
+                static::nameField()->label('Hotel type'),
+                ]),
             ]);
     }
 
@@ -46,24 +47,21 @@ class HotelCategoryResource extends Resource
     {
         return $table
             ->columns([
-                static::agencyColumn(),
                 Tables\Columns\TextColumn::make('category')
+                    ->label('Hotel type')
                     ->searchable()
                     ->sortable(),
+                ...static::sharedColumns(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                ...static::sharedFilters(),
             ])
             ->actions([
+                ...static::sharedActions(),
                 Tables\Actions\EditAction::make(),
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
-            ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
             ]);
     }
 

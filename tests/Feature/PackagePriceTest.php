@@ -55,7 +55,7 @@ it('picks the vehicle price for the group size', function (int $people, ?int $pr
     $cab = ($this->cab)(['7' => 700, '13' => 1300, '17' => 1700, '26' => 2600]);
 
     expect(PackagePrice::vehicles([$cab], $people))->toEqual($price);
-})->with([[2, 700], [9, 700], [10, 1300], [13, 1300], [14, 1700], [17, 1700], [18, 2600], [25, 2600], [26, null]]);
+})->with([[2, 700], [7, 700], [8, 1300], [9, 1300], [10, 1300], [13, 1300], [14, 1700], [17, 1700], [18, 2600], [25, 2600], [26, null]]);
 
 it('falls back to the 17 seater, and never quotes zero for a missing size', function () {
     expect(PackagePrice::vehicles([($this->cab)(['17' => 1700])], 12))->toEqual(1700)
@@ -114,3 +114,13 @@ it('saves without the optional sections and shows the same price when edited and
         ->assertSeeHtml('<strong>₹8,000</strong>')->assertSeeHtml('<strong>₹4,000</strong>');
     $this->get(URL::signedRoute('CustomPackage.pdf.view', $package, absolute: false))->assertOk()->assertViewHas('ultimatePrice', 4000.0);
 });
+
+it('charges 8 or 9 people for the cheapest vehicles that fit them', function (array $prices, ?int $price) {
+    expect(PackagePrice::vehicles([($this->cab)($prices)], 8))->toEqual($price);
+})->with([
+    'two 7-seaters are cheaper' => [['7' => 700, '13' => 1500], 1400],
+    'only 7-seaters priced' => [['7' => 700], 1400],
+    'a zero price is not a price' => [['7' => 700, '13' => 0], 1400],
+    'only a bigger vehicle priced' => [['17' => 1700], 1700],
+    'nothing suitable priced' => [['26' => 2600], null],
+]);

@@ -48,7 +48,6 @@ use Filament\Tables\Actions\ActionGroup;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\ReplicateAction;
 use Filament\Tables\Actions\ViewAction;
-use Filament\Tables\Columns\BooleanColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,14 +63,24 @@ class CustomPackageResource extends Resource
 
     protected static ?string $model = CustomPackage::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-wallet';
+    protected static ?string $navigationIcon = 'heroicon-o-gift';
 
-    protected static ?string $navigationGroup = 'Packages';
+    protected static ?string $navigationGroup = 'Bookings';
 
-    protected static ?int $navigationSort = 12;
+    protected static ?int $navigationSort = 1;
 
+    protected static ?string $navigationLabel = 'Packages';
 
+    protected static ?string $modelLabel = 'package';
 
+    protected static ?string $pluralModelLabel = 'packages';
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'customers.customer'];
+    }
 
     public static function form(Form $form): Form
     {
@@ -93,7 +102,7 @@ class CustomPackageResource extends Resource
                                     ->live()
                                     ->label('Customer')
                                     ->required()
-                                    ->createOptionForm(fn (Form $form) => CustomerResource::form($form)->columns(2))
+                                    ->createOptionForm(fn (Form $form) => CustomerResource::form($form))
                                     ->createOptionModalHeading('New customer')
                                     ->createOptionUsing(fn (array $data) => Customers::create(['user_id' => auth()->id()] + $data)->cid)
                                     ->afterStateUpdated(function (string $operation, $state, Forms\Set $set, Forms\Get $get) {
@@ -112,33 +121,33 @@ class CustomPackageResource extends Resource
                                     // Customer IDs can repeat between agencies, so a saved package keeps its own linked customer.
                                     ->afterStateHydrated(fn (?CustomPackage $record, Forms\Set $set) => self::populateCustomerData($record?->customers, $set)),
                                 TextInput::make('number')
-                                    ->label('Mobile Number')
+                                    ->label('Mobile number')
                                     ->prefix('+91')
                                     ->disabled(),
                                 TextInput::make('adults')
-                                    ->label('Number of Adults')
+                                    ->label('Adults')
                                     ->numeric()
                                     ->disabled()
                                     ->default(0)
                                     ->live()
                                     ->reactive(),
                                 TextInput::make('childgreaterthan5')
-                                    ->label('Number of children (5-12 yrs)')
+                                    ->label('Children (5–12 years)')
                                     ->disabled()
                                     ->placeholder('If none, please type 0')
                                     ->default(0)
                                     ->numeric(),
                                 TextInput::make('childlessthan5')
-                                    ->label('Number of children (Upto 2-5 yrs)')
+                                    ->label('Children (2–5 years)')
                                     ->disabled()
                                     ->placeholder('If none, please type 0')
                                     ->default(0)
                                     ->numeric(),
                                 TextInput::make('dateofarrival')
-                                    ->label('Date of Arrival')
+                                    ->label('Arrival date')
                                     ->disabled(),
                                 TextInput::make('dateofdeparture')
-                                    ->label('Date of Departure')
+                                    ->label('Departure date')
                                     ->disabled(),
                             ])->columns(3),
 
@@ -193,11 +202,11 @@ class CustomPackageResource extends Resource
                                     ->autocomplete('off'),
                                 TextInput::make('days')
                                     ->required()
-                                    ->label('Number of Days')
+                                    ->label('Days')
                                     ->numeric(),
                                 TextInput::make('nights')
                                     ->required()
-                                    ->label('Number of Nights')
+                                    ->label('Nights')
                                     ->numeric(),
                                 TagsInput::make('inclusions')
                                     ->required(),
@@ -220,7 +229,7 @@ class CustomPackageResource extends Resource
                                             ->options(['1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5', '6' => '6', '7' => '7', '8' => '8', '9' => '9', '10' => '10', '11' => '11', '12' => '12', '13' => '13', '14' => '14', '15' => '15', '16' => '16', '17' => '17', '18' => '18', '19' => '19', '20' => '20']),
                                         Select::make('destination')
                                             ->label('Select Destinations')
-                                            ->options(static::own(destination::query())->pluck('Title', 'Title'))
+                                            ->options(DestinationResource::own(destination::query())->pluck('Title', 'Title'))
                                             ->required(),
                                         TextInput::make('name')
                                             ->label('Title')
@@ -272,7 +281,7 @@ class CustomPackageResource extends Resource
                                                         Select::make('location')
                                                             ->label('Select Location')
                                                             ->required()
-                                                            ->options(static::own(destination::query())->pluck('Title', 'id'))
+                                                            ->options(DestinationResource::own(destination::query())->pluck('Title', 'id'))
 
                                                             ->live()
                                                             ->afterStateUpdated(function (string $operation, $state, Forms\Set $set) {
@@ -303,7 +312,7 @@ class CustomPackageResource extends Resource
                                                             ->options(function (callable $get) {
                                                                 $locationId = $get('location');
                                                                 if ($locationId) {
-                                                                    $hotels = Hotel::where('destination_id', $locationId)->get();
+                                                                    $hotels = HotelResource::own(Hotel::query())->where('destination_id', $locationId)->get();
                                                                     $hotelCategoryIds = $hotels->pluck('hotel_category_id')->unique();
                                                                     return HotelCategory::whereIn('id', $hotelCategoryIds)->pluck('category', 'id');
                                                                 }
@@ -323,13 +332,10 @@ class CustomPackageResource extends Resource
                                                             ->label('Hotel Name')
                                                             ->required()
                                                             ->options(function (callable $get) {
-                                                                $hotelcategory = HotelCategory::find($get('hotel_type'));
-                                                                if (!$hotelcategory) {
-                                                                    return [];
-                                                                }
-                                                                $loc = destination::findOrFail($get('location'));
-                                                                $des = $loc->id;
-                                                                return $hotelcategory->hotel->where('destination_id', $des)->pluck('hotelName', 'id');
+                                                                return HotelResource::own(Hotel::query())
+                                                                    ->where('hotel_category_id', $get('hotel_type'))
+                                                                    ->where('destination_id', $get('location'))
+                                                                    ->pluck('hotelName', 'id');
                                                             })
                                                             ->live()
                                                             ->afterStateUpdated(function (string $operation, $state, Forms\Set $set) {
@@ -343,13 +349,11 @@ class CustomPackageResource extends Resource
                                                         Select::make('room_type')
                                                             ->label('Room Type')
                                                             ->required()
-                                                            ->options(function (callable $get) {
-                                                                $hotel = Hotel::find($get('hotel_name'));
-                                                                if (!$hotel) {
-                                                                    return [];
-                                                                }
-                                                                return $hotel->room_category->pluck('category', 'id');
-                                                            })
+                                                            ->options(fn (Get $get, ?CustomPackage $record) => self::rooms($get, $record)
+                                                                ->where('hotel_id', $get('hotel_name'))->pluck('category', 'id'))
+                                                            ->helperText(fn (Get $get, ?CustomPackage $record) => $get('hotel_name')
+                                                                && self::rooms($get, $record)->where('hotel_id', $get('hotel_name'))->doesntExist()
+                                                                    ? 'You have no room prices for this hotel yet. Add them under Hotels → Room types.' : null)
                                                             ->live()
                                                             ->afterStateUpdated(function (string $operation, $state, Forms\Set $set) {
                                                                 if ($operation === 'create' || $operation === 'edit') {
@@ -372,11 +376,11 @@ class CustomPackageResource extends Resource
                                                             ->required()
                                                             ->live()
                                                             ->reactive()
-                                                            ->options(function (callable $get) {
+                                                            ->options(function (Get $get, ?CustomPackage $record) {
                                                                 $roomtype = $get('room_type');
                                                                 $seasonal = $get('seasonal_rate');
                                                                 if ($roomtype) {
-                                                                    $roomtype = RoomCategory::find($roomtype);
+                                                                    $roomtype = self::rooms($get, $record)->find($roomtype);
                                                                     if ($roomtype) {
                                                                         if ($seasonal) {
                                                                             return [
@@ -395,14 +399,14 @@ class CustomPackageResource extends Resource
                                                                 }
                                                                 return [];
                                                             })
-                                                            ->afterStateUpdated(function (string $operation, $state, Forms\Set $set, $get) {
+                                                            ->afterStateUpdated(function (string $operation, $state, Forms\Set $set, Get $get, ?CustomPackage $record) {
                                                                 if ($operation === 'create' || $operation === 'edit') {
                                                                     $roomtype = $get('room_type');
                                                                     $seasonal = $get('seasonal_rate');
                                                                     $mealPlan = $state;
                                                                     $price = 0;
                                                                     if ($roomtype) {
-                                                                        $roomtype = RoomCategory::find($roomtype);
+                                                                        $roomtype = self::rooms($get, $record)->find($roomtype);
                                                                         if ($roomtype) {
                                                                             if ($seasonal) {
                                                                                 switch ($mealPlan) {
@@ -427,8 +431,7 @@ class CustomPackageResource extends Resource
                                                             ->required()
                                                             ->numeric()
                                                             ->live(onBlur: true)
-                                                            ->prefix('₹')
-                                                            ->suffix('/-'),
+                                                            ->prefix('₹'),
                                                         // DatePicker::make('date')
                                                         //     ->label('Date'),
                                                     ])->columns(3),
@@ -442,16 +445,14 @@ class CustomPackageResource extends Resource
                                                             ->default(0)
                                                             ->numeric()
                                                             ->live(onBlur: true)
-                                                            ->prefix('₹')
-                                                            ->suffix('/-'),
+                                                            ->prefix('₹'),
 
                                                         TextInput::make('child_with_mattress_price')
                                                             ->label('Child With Mattress')
                                                             ->default(0)
                                                             ->numeric()
                                                             ->live(onBlur: true)
-                                                            ->prefix('₹')
-                                                            ->suffix('/-'),
+                                                            ->prefix('₹'),
 
                                                         TextInput::make('extra_person_mattress')
                                                             ->label('Extra Person Mattress')
@@ -459,7 +460,6 @@ class CustomPackageResource extends Resource
                                                             ->numeric()
                                                             ->live(onBlur: true)
                                                             ->prefix('₹')
-                                                            ->suffix('/-')
                                                     ])->columns(3),
 
                                                 Fieldset::make('Additional Charges')
@@ -469,16 +469,14 @@ class CustomPackageResource extends Resource
                                                             ->default(0)
                                                             ->numeric()
                                                             ->live(onBlur: true)
-                                                            ->prefix('₹')
-                                                            ->suffix('/-'),
+                                                            ->prefix('₹'),
 
                                                         TextInput::make('gala_dinner_24_dec')
                                                             ->label('Gala Dinner (24th Dec)')
                                                             ->default(0)
                                                             ->numeric()
                                                             ->live(onBlur: true)
-                                                            ->prefix('₹')
-                                                            ->suffix('/-'),
+                                                            ->prefix('₹'),
 
                                                         TextInput::make('gala_dinner_31_dec')
                                                             ->label('Gala Dinner (31st Dec)')
@@ -486,7 +484,6 @@ class CustomPackageResource extends Resource
                                                             ->numeric()
                                                             ->live(onBlur: true)
                                                             ->prefix('₹')
-                                                            ->suffix('/-')
                                                     ])->columns(3),
                                             ])
                                     ]),
@@ -534,7 +531,6 @@ class CustomPackageResource extends Resource
                                                     ->numeric()
                                                     ->live(onBlur: true)
                                                     ->prefix('₹')
-                                                    ->suffix('/-')
                                                     ->required(),
                                             ]),
                                     ])->columnSpan(['lg' => 4]),
@@ -583,7 +579,6 @@ class CustomPackageResource extends Resource
                                                     ->numeric()
                                                     ->live(onBlur: true)
                                                     ->prefix('₹')
-                                                    ->suffix('/-')
                                                     ->required(),
 
                                                 // Optional: Price for infant if needed
@@ -593,7 +588,6 @@ class CustomPackageResource extends Resource
                                                     ->live(onBlur: true)
                                                     ->default(0)
                                                     ->prefix('₹')
-                                                    ->suffix('/-')
                                                     ->required()
                                             ]),
                                     ])->columnSpan(['lg' => 2]),
@@ -613,16 +607,15 @@ class CustomPackageResource extends Resource
                                             ->numeric()
                                             ->live(onBlur: true)
                                             ->prefix('₹')
-                                            ->suffix('/-')
                                             ->required(),
 
                                         TextInput::make('price')
-                                            ->label('Total Price')
+                                            ->label('Vehicle total')
+                                            ->helperText('8–9 travellers are charged for one bigger vehicle or two 7-seaters, whichever costs less.')
                                             ->default(0)
                                             ->numeric()
                                             ->live(onBlur: true)
                                             ->prefix('₹')
-                                            ->suffix('/-')
                                             ->required(), // Disable the input to make it read-only
 
                                     ])->columnSpan(['lg' => 2]),
@@ -653,12 +646,11 @@ class CustomPackageResource extends Resource
                                                 TextInput::make('price')
                                                     ->label('Price')
                                                     ->prefix('₹')
-                                                    ->suffix('/-')
                                                     ->numeric()
                                                     ->live(onBlur: true),
                                                 Select::make('source')
                                                     ->label('Location')
-                                                    ->options(static::own(destination::query())->pluck('Title', 'Title')),
+                                                    ->options(DestinationResource::own(destination::query())->pluck('Title', 'Title')),
 
                                                 Textarea::make('notes')
                                                     ->label('Notes (if any)')
@@ -815,37 +807,45 @@ class CustomPackageResource extends Resource
                     ->prefix('+91-')
                     ->sortable()
                     ->searchable(),
+                TextColumn::make('customers.dateofarrival')
+                    ->label('Arrives')
+                    ->date('d M Y')
+                    ->sortable(),
                 TextColumn::make('days')
                     ->label('Days')
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('created_at')
-                    ->label('Time')
-                    ->date()->since()
+                    ->label('Created')
+                    ->since()
                     ->sortable()
                     ->searchable(),
-                BooleanColumn::make('voucher')
-                    ->label('Voucher')
+                TextColumn::make('voucher')
+                    ->label('Booking')
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? 'Confirmed' : 'Not confirmed')
+                    ->color(fn ($state) => $state ? 'success' : 'warning')
                     ->sortable()
                     ->searchable(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
+                Tables\Filters\TernaryFilter::make('voucher')
+                    ->label('Booking')
+                    ->trueLabel('Confirmed')
+                    ->falseLabel('Not confirmed'),
             ])
             ->actions([
                 ActionGroup::make([
                     Action::make('View Doc')
+                        ->label('Open customer page')
                         ->icon('heroicon-o-eye')
                         ->url(fn(CustomPackage $record) => URL::signedRoute('CustomPackage.pdf.view', $record, absolute: false))
                         ->openUrlInNewTab()
                         ->color('info'),
                     Tables\Actions\EditAction::make(),
                     DeleteAction::make(),
-                    // Action::make('Download Pdf')
-                    // ->icon('heroicon-o-arrow-down-on-square-stack')
-                    // ->url(fn(CustomPackage $record) => route('CustomPackage.pdf.download',$record))
-                    // ->openUrlInNewTab(),
-                    ReplicateAction::make()
+                    ReplicateAction::make()->label('Duplicate')
                 ])
 
 
@@ -899,6 +899,15 @@ class CustomPackageResource extends Resource
         $nights = (int) $customer->dateofarrival->diffInDays($customer->dateofdeparture);
 
         return $nights >= 0 ? $nights : null;
+    }
+
+    // Hotels are shared but room prices are private: only the package's own agency's, plus rooms already saved on it.
+    private static function rooms(Get $get, ?CustomPackage $record): Builder
+    {
+        $agency = static::seesAllAgencies() ? $get('../../user_id') : auth()->id();
+
+        return RoomCategory::query()->where(fn ($query) => $query->where('user_id', $agency)
+            ->orWhereIn('id', collect($record?->rooms)->pluck('room_type')->filter()));
     }
 
     private static function ferryPrices(Forms\Get $get): Collection

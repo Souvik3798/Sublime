@@ -2,22 +2,25 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\CustomPackage;
+use App\Filament\Resources\CustomPackageResource;
 use Filament\Widgets\ChartWidget;
 use Flowframe\Trend\Trend;
 use Flowframe\Trend\TrendValue;
 
 class TotalCustomPackage extends ChartWidget
 {
-    protected static ?string $heading = 'Custom Packages';
+    protected static ?string $heading = 'Packages created';
+
+    protected static ?int $sort = 5;
+
+    protected int|string|array $columnSpan = 'full';
+
+    protected static ?string $maxHeight = '260px';
 
     protected function getData(): array
     {
         $activeFilter = $this->filter;
-        $userId = auth()->id(); // Get the currently authenticated user's ID
-
-        // Apply the user filter first
-        $query = CustomPackage::where('user_id', $userId);
+        $query = CustomPackageResource::getEloquentQuery();
 
         switch ($activeFilter) {
             case 'today':
@@ -62,11 +65,11 @@ class TotalCustomPackage extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Custom Package Count',
+                    'label' => 'Packages',
                     'data' => $data->map(fn (TrendValue $value) => $value->aggregate),
-                    'borderColor' => 'blue',
-                    'pointBackgroundColor' => 'blue',
-                    'pointBorderColor' => 'blue',
+                    'borderColor' => '#0284c7',
+                    'pointBackgroundColor' => '#0284c7',
+                    'pointBorderColor' => '#0284c7',
                     'pointRadius' => 5, // Adjust point size
                     'pointHoverRadius' => 7, // Adjust hover point size
                     'fill' => false,

@@ -21,31 +21,41 @@ class TermsandconditionsResource extends Resource
 
     protected static ?string $model = Termsandconditions::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-bars-3-center-left';
-    protected static ?string $navigationGroup = 'Policy';
-    protected static ?string $label = 'Terms and Conditions';
+    protected static ?string $navigationIcon = 'heroicon-o-document-text';
+
+    protected static ?string $navigationGroup = 'Policies';
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $navigationLabel = 'Terms and conditions';
+
+    protected static ?string $modelLabel = 'term';
+
+    protected static ?string $pluralModelLabel = 'terms and conditions';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(1)->schema([
                 Forms\Components\Textarea::make('point')
-                    ->label('Please Enter the Policy Points')
+                    ->label('Terms')
                     ->required()
                     ->columns(1)
                     ->rows(5)
                     ->default(fn($record) => $record ? $record->points()->pluck('point')->implode("\n") : null)
                     ->visibleOn('create'),
                 TextInput::make('point')
-                    ->label('Refund and Cancellation Policy')
+                    ->label('Term')
                     ->required()
                     ->visibleOn('edit')
                     ->columns(2),
                 Hidden::make('user_id')
                     ->default(auth()->id())
                     ->required(),
-            ])
-            ->columns(1);
+                ]),
+            ]);
     }
 
     public static function table(Table $table): Table
@@ -54,10 +64,12 @@ class TermsandconditionsResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 Tables\Columns\TextColumn::make('point')
-                    ->label('Terms And Conditions'),
+                    ->label('Term')
+                    ->wrap()
+                    ->searchable(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

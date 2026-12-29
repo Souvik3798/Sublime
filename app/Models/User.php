@@ -75,4 +75,9 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->hasMany(WebsiteUpdate::class);
     }
+
+    public function customPackages(): HasMany
+    {
+        return $this->hasMany(CustomPackage::class);
+    }
 }

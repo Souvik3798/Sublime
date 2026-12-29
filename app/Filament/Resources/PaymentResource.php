@@ -32,16 +32,24 @@ class PaymentResource extends Resource
 
     protected static ?string $model = payment::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-currency-rupee';
+    protected static ?string $navigationIcon = 'heroicon-o-currency-rupee';
 
-    protected static ?string $navigationGroup = 'Packages';
+    protected static ?string $navigationGroup = 'Bookings';
 
-    protected static ?int $navigationSort = 13;
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $navigationLabel = 'Payments';
+
+    protected static ?string $modelLabel = 'payment';
+
+    protected static ?string $pluralModelLabel = 'payments';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(3)->schema([
                 Select::make('customers_id')
                     ->relationship('customers', 'customer', fn ($query) => static::own($query))
                     ->live()
@@ -69,7 +77,7 @@ class PaymentResource extends Resource
                     ->dehydrateStateUsing(fn ($state) => $state ?? '')
                     ->live(),
                 TextInput::make('total_amount')
-                    ->label('Total Amount')
+                    ->label('Package total')
                     ->prefix('₹')
                     ->numeric()
                     ->required(),
@@ -83,11 +91,11 @@ class PaymentResource extends Resource
                 DatePicker::make('payment_date')
                     ->required(),
                 Textarea::make('reference')
-                    ->label('Refence (If Any)'),
+                    ->label('Reference (optional)'),
                 Hidden::make('user_id')
                     ->default(auth()->id())
-
-            ])->columns(3);
+                ]),
+            ]);
     }
 
     public static function table(Table $table): Table
@@ -96,25 +104,36 @@ class PaymentResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 TextColumn::make('customers.customer')
+                    ->label('Customer')
                     ->sortable()
                     ->searchable(),
+                TextColumn::make('package.name')
+                    ->label('Package'),
                 TextColumn::make('total_amount')
+                    ->label('Package total')
+                    ->prefix('₹')
+                    ->numeric()
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('amount_paid')
+                    ->label('Received')
+                    ->prefix('₹')
+                    ->numeric()
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('payment_date')
-                    ->since()
+                    ->label('Paid on')
+                    ->date('d M Y')
                     ->sortable()
                     ->searchable(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 ActionGroup::make([
                     Action::make('View Doc')
+                        ->label('Open voucher')
                         ->icon('heroicon-o-eye')
                         ->url(fn(payment $record) => route('voucher.pdf.voucher', $record))
                         ->openUrlInNewTab()
@@ -122,6 +141,7 @@ class PaymentResource extends Resource
                     Tables\Actions\EditAction::make(),
                     DeleteAction::make(),
                     Action::make('Download Pdf')
+                        ->label('Download PDF')
                         ->icon('heroicon-o-arrow-down-on-square-stack')
                         ->url(fn(payment $record) => route('voucher.pdf.download', $record))
                         ->openUrlInNewTab(),

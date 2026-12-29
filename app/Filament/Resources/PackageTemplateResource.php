@@ -31,16 +31,24 @@ class PackageTemplateResource extends Resource
 
     protected static ?string $model = PackageTemplate::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-clipboard-document';
+    protected static ?string $navigationIcon = 'heroicon-o-clipboard-document';
 
     protected static ?string $navigationGroup = 'Templates';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Package templates';
+
+    protected static ?string $modelLabel = 'package template';
+
+    protected static ?string $pluralModelLabel = 'package templates';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 // Select::make('Category')
                 // ->options(PackageCategory::all()->pluck('name','id')->toArray())
                 // ->required(),
@@ -50,11 +58,11 @@ class PackageTemplateResource extends Resource
                     ->required(),
                 TextInput::make('days')
                     ->required()
-                    ->label('Number of Days')
+                    ->label('Days')
                     ->numeric(),
                 TextInput::make('nights')
                     ->required()
-                    ->label('Number of Nights')
+                    ->label('Nights')
                     ->numeric(),
                 TextInput::make('name')
                     ->label('Title')
@@ -63,13 +71,14 @@ class PackageTemplateResource extends Resource
                     ->autocomplete('off'),
                 TagsInput::make('inclusions')
                     ->required()
-                    ->placeholder('Type Inclusion then press Enter'),
+                    ->placeholder('Type an inclusion and press Enter'),
                 TagsInput::make('exclusions')
                     ->required()
-                    ->placeholder('Type Inclusion then press Enter')
+                    ->placeholder('Type an exclusion and press Enter')
                     ->hintColor('green'),
                 Hidden::make('user_id')
                     ->default(auth()->id())
+                ]),
             ]);
     }
 
@@ -91,7 +100,7 @@ class PackageTemplateResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

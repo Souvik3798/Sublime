@@ -22,27 +22,37 @@ class HotelImageResource extends Resource
 
     protected static ?string $model = HotelImage::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-photo';
+    protected static ?string $navigationIcon = 'heroicon-o-photo';
 
     protected static ?string $navigationGroup = 'Hotels';
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $navigationLabel = 'Hotel photos';
+
+    protected static ?string $modelLabel = 'hotel photos';
+
+    protected static ?string $pluralModelLabel = 'hotel photos';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\Select::make('hotel_id')
                     ->label('Hotel')
-                    ->relationship('hotel', 'hotelName', fn ($query) => static::own($query))
-                    ->unique(table: HotelImage::class, ignoreRecord: true)
+                    ->relationship('hotel', 'hotelName', fn ($query) => HotelResource::own($query))
+                    // One set of photos per hotel for each agency.
+                    ->unique(table: HotelImage::class, ignoreRecord: true, modifyRuleUsing: fn ($rule, ?HotelImage $record) => $rule
+                        ->where('user_id', $record?->user_id ?? auth()->id()))
                     ->required(),
                 Forms\Components\FileUpload::make('images')
-                    ->label('Image')
+                    ->label('Photos')
                     ->image()
                     ->imageCropAspectRatio('16:9')
                     ->directory('uploads/Hotel')
-                    ->uploadingMessage('Uploading Images...')
+                    ->uploadingMessage('Uploading photos...')
                     ->multiple()
                     ->reorderable()
                     ->maxFiles(4)
@@ -50,6 +60,7 @@ class HotelImageResource extends Resource
                     ->required(),
                 Hidden::make('user_id')
                     ->default(auth()->id())
+                ]),
             ]);
     }
 
@@ -59,17 +70,17 @@ class HotelImageResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 Tables\Columns\TextColumn::make('hotel.hotelName')
+                    ->label('Hotel')
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\ImageColumn::make('images')
-                    ->url(fn($record) => Storage::url('storage/' . implode(',', $record->images))) // Optional: If you want to make the image clickable
-                    ->height(100) // Optional: Set the height of the image
-                    ->width(100) // Optional: Set the width of the image
-                    ->rounded(), // Optional: Set the image to be rounded
+                    ->label('Photos')
+                    ->stacked()
+                    ->height(56),
 
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

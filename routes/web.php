@@ -7,8 +7,11 @@ use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return redirect('/home');
+    return redirect('/admin');
 });
+
+// Old address of the removed home panel.
+Route::redirect('/home/{page?}', '/admin')->where('page', '.*');
 
 Route::get('/{record}/view', [CustomerpdfController::class, 'view'])->name('CustomPackage.pdf.view')
     // Relative, so links survive http/https and domain changes; tracking parameters added by apps are ignored.

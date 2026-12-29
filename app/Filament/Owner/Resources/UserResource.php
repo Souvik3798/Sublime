@@ -18,7 +18,6 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -30,13 +29,21 @@ class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-building-storefront';
+
+    protected static ?string $navigationLabel = 'Agencies';
+
+    protected static ?string $modelLabel = 'agency';
+
+    protected static ?string $pluralModelLabel = 'agencies';
+
+    protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Section::make('User Details')
+                Section::make('Agency details')
                     ->schema([
                         TextInput::make('name')
                             ->required(),
@@ -62,11 +69,13 @@ class UserResource extends Resource
                         Textarea::make('address')
                             ->rows(5),
                         Toggle::make('is_admin')
+                            ->label('Admin access')
+                            ->helperText('Can see and change every agency\'s records.')
                             ->onColor('success')
                             ->offColor('danger')
 
                     ])->columns(2),
-                Section::make('User New password')
+                Section::make('Change password')
                     ->schema([
                         TextInput::make('new_password')
                             ->nullable()
@@ -98,14 +107,17 @@ class UserResource extends Resource
                 TextColumn::make('website')
                     ->sortable()
                     ->searchable(),
-                Tables\Columns\TextColumn::make('created_at')->date()
+                Tables\Columns\TextColumn::make('custom_packages_count')
+                    ->label('Packages')
+                    ->counts('customPackages')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('created_at')->label('Joined')->date('d M Y')
                     ->sortable(),
                 ImageColumn::make('logo')
-                    ->url(fn ($record) => Storage::url('storage/' . $record->logo))
-                    ->width(100),
-                ToggleColumn::make('is_admin')
-                    ->onColor('success')
-                    ->offColor('danger')
+                    ->height(36),
+                Tables\Columns\IconColumn::make('is_admin')
+                    ->label('Admin access')
+                    ->boolean(),
 
 
             ])
@@ -114,11 +126,6 @@ class UserResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
-            ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
             ]);
     }
 

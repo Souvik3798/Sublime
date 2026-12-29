@@ -23,7 +23,11 @@ class WebsiteUpdateResource extends Resource
 {
     protected static ?string $model = WebsiteUpdate::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-globe-alt';
+
+    protected static ?string $navigationLabel = 'Website requests';
+
+    protected static ?string $modelLabel = 'website request';
 
     // public static function form(Form $form): Form
     // {
@@ -38,12 +42,15 @@ class WebsiteUpdateResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('users.name')
+                    ->label('Agency')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('url')
+                    ->label('Website')
                     ->copyable()
                     ->copyMessage('URL address copied')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('query')
+                    ->label('Request')
                     ->limit(50)
                     ->searchable(),
             ])
@@ -59,12 +66,12 @@ class WebsiteUpdateResource extends Resource
                     ->modalIcon('heroicon-s-pencil-square')
                     ->modalIconColor('warning')
                     ->modalContent(fn(WebsiteUpdate $record): View => view(
-                        'filament.home.pages.actions.advance',
+                        'filament.pages.actions.advance',
                         ['record' => $record],
                     ))
                     ->modalSubmitAction(false)
                     ->modalCancelAction(fn(StaticAction $action) => $action->label('Close'))
-                    ->modalHeading('View Website Update Details') // Optionally set a custom heading
+                    ->modalHeading('Website request')
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

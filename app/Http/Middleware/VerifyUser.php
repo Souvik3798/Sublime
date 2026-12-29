@@ -20,6 +20,6 @@ class VerifyUser
             return $next($request);
         }
 
-        return redirect('/home');
+        return redirect()->guest('/admin/login');
     }
 }

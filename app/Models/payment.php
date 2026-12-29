@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,5 +39,15 @@ class payment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The newest payment of each package that is not fully paid, with paid_to_date. Same sum as the voucher. */
+    public function scopeWithBalanceDue(Builder $query): void
+    {
+        $paid = '(select sum(p.amount_paid) from payments p where p.custom_package = payments.custom_package)';
+
+        $query->select('payments.*')->selectRaw("$paid as paid_to_date")
+            ->whereRaw('payments.id = (select max(p.id) from payments p where p.custom_package = payments.custom_package)')
+            ->whereRaw("payments.total_amount > $paid");
     }
 }

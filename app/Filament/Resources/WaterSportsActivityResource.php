@@ -20,13 +20,24 @@ class WaterSportsActivityResource extends Resource
 
     protected static ?string $model = WaterSportsActivity::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-lifebuoy';
-    protected static ?string $navigationGroup = 'General';
+    protected static ?string $navigationIcon = 'heroicon-o-sun';
+
+    protected static ?string $navigationGroup = 'Extras';
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $navigationLabel = 'Water sports';
+
+    protected static ?string $modelLabel = 'water sport';
+
+    protected static ?string $pluralModelLabel = 'water sports';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\TextInput::make('name')
                     ->label('Activity Name')
                     ->required()
@@ -67,7 +78,7 @@ class WaterSportsActivityResource extends Resource
 
                 Hidden::make('user_id')
                     ->default(auth()->id()),
-
+                ]),
             ]);
     }
 
@@ -84,7 +95,7 @@ class WaterSportsActivityResource extends Resource
                 Tables\Columns\TextColumn::make('created_at')->label('Created At')->date()->since(),
             ])
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

@@ -21,30 +21,40 @@ class KindlynoteResource extends Resource
 
     protected static ?string $model = Kindlynote::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-pencil-square';
-    protected static ?string $navigationGroup = 'Policy';
-    protected static ?string $label = 'Kindly Note';
-    protected static ?string $pluralLabel = 'Kindly Note';
+    protected static ?string $navigationIcon = 'heroicon-o-information-circle';
+
+    protected static ?string $navigationGroup = 'Policies';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Important notes';
+
+    protected static ?string $modelLabel = 'important note';
+
+    protected static ?string $pluralModelLabel = 'important notes';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\Textarea::make('point')
-                    ->label('Please Enter the Policy Points')
+                    ->label('Notes')
                     ->required()
                     ->columnSpanFull()
                     ->rows(5)
                     ->default(fn($record) => $record ? $record->points()->pluck('point')->implode("\n") : null)
                     ->visibleOn('create'),
                 TextInput::make('point')
-                    ->label('Refund and Cancellation Policy')
+                    ->label('Note')
                     ->required()
                     ->visibleOn('edit')
                     ->columns(2),
                 Hidden::make('user_id')
                     ->default(auth()->id())
                     ->required(),
+                ]),
             ]);
     }
 
@@ -54,10 +64,12 @@ class KindlynoteResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 Tables\Columns\TextColumn::make('point')
-                    ->label('Kindly Note'),
+                    ->label('Note')
+                    ->wrap()
+                    ->searchable(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

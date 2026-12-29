@@ -20,7 +20,7 @@ class VerifyIsAdmin
             return $next($request);
         }
 
-        return redirect('/home');
+        return Auth::check() ? redirect('/admin') : redirect()->guest('/admin/login');
         // abort('403', 'You are not Allowed....');
     }
 }

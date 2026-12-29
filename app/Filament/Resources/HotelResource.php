@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\HotelResource\Pages;
 use App\Filament\Resources\HotelResource\RelationManagers;
+use App\Models\destination;
 use App\Models\Hotel;
 use Filament\Forms;
 use Filament\Forms\Components\Hidden;
@@ -18,40 +19,42 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class HotelResource extends Resource
 {
-    use \App\Filament\Concerns\OwnRecordsOnly;
+    use \App\Filament\Concerns\SharedCatalogue;
 
     protected static ?string $model = Hotel::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-building-office-2';
+    protected static ?string $navigationIcon = 'heroicon-o-building-office-2';
 
     protected static ?string $navigationGroup = 'Hotels';
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Hotels';
+
+    protected static ?string $modelLabel = 'hotel';
+
+    protected static ?string $pluralModelLabel = 'hotels';
+
+    protected static ?string $recordTitleAttribute = 'hotelName';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 Select::make('hotel_category_id')
-                    ->label('Hotel Category')
-                    ->relationship('hotel_category', 'category', fn ($query) => static::own($query))
+                    ->label('Hotel type')
+                    ->relationship('hotel_category', 'category', fn ($query) => HotelCategoryResource::own($query))
                     ->required(),
-                Forms\Components\TextInput::make('hotelName')
-                    ->label('Hotel Name')
-                    ->required(),
+                static::nameField()->label('Hotel name'),
                 Select::make('destination_id')
-                    ->label('Located At')
-                    ->createOptionForm([
-                        TextInput::make('Title')
-                            ->required(),
-                        Hidden::make('user_id')
-                            ->default(auth()->id()),
-                    ])
-                    ->relationship('destination', 'Title', fn ($query) => static::own($query))
+                    ->label('Destination')
+                    ->createOptionForm([DestinationResource::nameField()->label('Destination')])
+                    ->createOptionUsing(fn (array $data) => destination::share($data)->getKey())
+                    ->relationship('destination', 'Title', fn ($query) => DestinationResource::own($query))
                     ->required(),
-                Hidden::make('user_id')
-                    ->default(auth()->id())
-
+                ]),
             ]);
     }
 
@@ -59,30 +62,29 @@ class HotelResource extends Resource
     {
         return $table
             ->columns([
-                static::agencyColumn(),
                 Tables\Columns\TextColumn::make('hotelName')
-                    ->label('Hotel Name')
+                    ->label('Hotel name')
                     ->sortable()
                     ->searchable(),
                 Tables\Columns\TextColumn::make('hotel_category.category')
-                    ->label('Hotel Type')
+                    ->label('Hotel type')
                     ->sortable()
                     ->searchable(),
-
+                Tables\Columns\TextColumn::make('destination.Title')
+                    ->label('Destination')
+                    ->sortable()
+                    ->searchable(),
+                ...static::sharedColumns(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                ...static::sharedFilters(),
             ])
             ->actions([
+                ...static::sharedActions(),
                 Tables\Actions\EditAction::make(),
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
-            ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
             ]);
     }
 

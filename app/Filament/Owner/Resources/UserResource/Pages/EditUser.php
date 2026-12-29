@@ -14,7 +14,9 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            Actions\DeleteAction::make()
+                ->hidden(fn ($record) => $record->is(auth()->user()))
+                ->modalDescription('This also deletes the agency\'s room prices, photos, customers, packages and payments. Shared hotels and destinations stay. It cannot be undone.'),
         ];
     }
     protected function getRedirectUrl(): string

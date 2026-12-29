@@ -50,7 +50,7 @@ it('keeps an admin limited to their own records in the agency panel', function (
 });
 
 it('keeps the owner panel closed to agencies', function () {
-    $this->actingAs($this->agency)->get('/owner/addons')->assertRedirect('/home');
+    $this->actingAs($this->agency)->get('/owner/addons')->assertRedirect('/admin');
 
     openPanel($this->agency, 'owner');
     Livewire::test(ListAddons::class)->assertCanNotSeeTableRecords([$this->theirs]);

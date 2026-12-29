@@ -21,55 +21,67 @@ class RoomCategoryResource extends Resource
 
     protected static ?string $model = RoomCategory::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-building-storefront';
+    protected static ?string $navigationIcon = 'heroicon-o-key';
 
     protected static ?string $navigationGroup = 'Hotels';
 
-    protected static ?string $modelLabel = 'Room Type';
+    protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'Room Type';
+    protected static ?string $navigationLabel = 'Room types';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?string $modelLabel = 'room type';
+
+    protected static ?string $pluralModelLabel = 'room types';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\TextInput::make('category')
-                    ->label('Room Type')
+                    ->label('Room type')
                     ->required(),
                 Forms\Components\Select::make('hotel_id')
                     ->label('Hotel')
-                    ->relationship('hotel', 'hotelName', fn ($query) => static::own($query))
+                    ->relationship('hotel', 'hotelName', fn ($query) => HotelResource::own($query))
                     ->required(),
                 Forms\Components\TextInput::make('cp')
-                    ->label('CP (Price)')
+                    ->label('CP – breakfast')
+                    ->prefix('₹')
                     ->required(),
                 Forms\Components\TextInput::make('map')
-                    ->label('MAP (Price)')
+                    ->label('MAP – breakfast and dinner')
+                    ->prefix('₹')
                     ->required(),
                 Forms\Components\TextInput::make('ap')
-                    ->label('AP (Price)')
+                    ->label('AP – all meals')
+                    ->prefix('₹')
                     ->required(),
 
-                Forms\Components\Section::make('Seasonal Rates')
+                Forms\Components\Section::make('Seasonal rates')
+                    ->columns(3)
                     ->schema([
                         Forms\Components\TextInput::make('cp_seasonal')
-                            ->label('CP (Seasonal Price)')
+                            ->label('CP – breakfast')
+                            ->prefix('₹')
                             ->numeric()
                             ->required(),
                         Forms\Components\TextInput::make('map_seasonal')
-                            ->label('MAP (Seasonal Price)')
+                            ->label('MAP – breakfast and dinner')
+                            ->prefix('₹')
                             ->numeric()
                             ->required(),
                         Forms\Components\TextInput::make('ap_seasonal')
-                            ->label('AP (Seasonal Price)')
+                            ->label('AP – all meals')
+                            ->prefix('₹')
                             ->numeric()
                             ->required(),
                     ]),
 
                 Hidden::make('user_id')
                     ->default(auth()->id())
+                ]),
             ]);
     }
 
@@ -79,15 +91,19 @@ class RoomCategoryResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 Tables\Columns\TextColumn::make('category')
-                    ->label('Room Type')
+                    ->label('Room type')
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('hotel.hotelName')
+                    ->label('Hotel')
                     ->searchable()
                     ->sortable(),
+                Tables\Columns\TextColumn::make('cp')->label('CP')->prefix('₹')->numeric(),
+                Tables\Columns\TextColumn::make('map')->label('MAP')->prefix('₹')->numeric(),
+                Tables\Columns\TextColumn::make('ap')->label('AP')->prefix('₹')->numeric(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

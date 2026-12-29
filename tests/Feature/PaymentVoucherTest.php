@@ -79,7 +79,7 @@ it('keeps vouchers private to the agency and admins', function () {
     $payment = pay(package(agency()), 1);
     $url = route('voucher.pdf.voucher', $payment);
 
-    $this->get($url)->assertRedirect('/home');
+    $this->get($url)->assertRedirect('/admin/login');
     $this->actingAs($other = agency())->get($url)->assertForbidden();
     $this->get("/admin/payments/{$payment->id}/edit")->assertNotFound();
     // Pointing your own payment at another agency's package must not reveal it.
@@ -136,7 +136,7 @@ it('opens every list and create page', function (string $panel) {
             expect($this->get($resource::getUrl($page, panel: $panel))->status())->toBe(200, "$resource $page");
         }
     }
-    foreach (Filament::getPanel($panel)->getPages() as $page) {
+    foreach (array_filter(Filament::getPanel($panel)->getPages(), fn ($page) => $page::canAccess()) as $page) {
         expect($this->get($page::getUrl(panel: $panel))->status())->toBe(200, $page);
     }
-})->with(['admin', 'owner', 'home']);
+})->with(['admin', 'owner']);

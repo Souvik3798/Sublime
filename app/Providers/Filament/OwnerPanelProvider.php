@@ -3,7 +3,6 @@
 namespace App\Providers\Filament;
 
 use App\Http\Middleware\VerifyIsAdmin;
-use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -11,8 +10,6 @@ use Filament\Navigation\MenuItem;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
-use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -23,35 +20,26 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class OwnerPanelProvider extends PanelProvider
 {
+    use \App\Filament\Concerns\TourCraftLook;
+
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        return $this->look($panel)
             ->id('owner')
             ->path('owner')
-            ->login()
             ->userMenuItems([
                 MenuItem::make()
-                    ->label('Agency Dashboard')
+                    ->label('Agency panel')
                     ->icon('heroicon-o-cog-6-tooth')
                     ->url('/admin')
             ])
-            ->colors([
-                'primary' => Color::Blue,
-            ])
-            ->brandName('Sublime Islands')
-            ->brandLogo('https://www.sublimeislands.com/assets/logo-7cd34941.png')
-            ->font('Agbalumo', provider: GoogleFontProvider::class)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverResources(in: app_path('Filament/Owner/Resources'), for: 'App\\Filament\\Owner\\Resources')
             ->discoverPages(in: app_path('Filament/Owner/Pages'), for: 'App\\Filament\\Owner\\Pages')
             ->pages([
                 Pages\Dashboard::class,
             ])
-            ->discoverWidgets(in: app_path('Filament/Owner/Widgets'), for: 'App\\Filament\\Owner\\Widgets')
-            ->widgets([
-                Widgets\AccountWidget::class,
-                Widgets\FilamentInfoWidget::class,
-            ])
+            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

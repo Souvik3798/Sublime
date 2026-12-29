@@ -50,23 +50,24 @@ class PackagePrice
     /** Null when a chosen cab has no price for this group size, so it must be entered by hand. */
     public static function vehicles(array $cabIds, int $people): ?float
     {
-        $seats = match (true) {
-            $people <= 9 => ['7'],
-            $people <= 13 => ['13', '17'],
-            $people <= 17 => ['17'],
-            $people <= 25 => ['26'],
-            default => [],
-        };
-
         $total = 0;
         foreach (Cab::findMany($cabIds) as $cab) {
             $prices = collect($cab->price)->pluck('price', 'vehicle_type');
-            $seat = collect($seats)->first(fn ($seat) => filled($prices->get($seat)));
+            $price = match (true) {
+                $people <= 7 => $prices->get('7'),
+                // Too many for one 7-seater: one bigger vehicle or two 7-seaters, whichever costs less.
+                $people <= 9 => collect([$prices->get('13'), $prices->get('17'), 2 * (float) $prices->get('7')])
+                    ->filter(fn ($price) => (float) $price > 0)->min(),
+                $people <= 13 => filled($prices->get('13')) ? $prices->get('13') : $prices->get('17'),
+                $people <= 17 => $prices->get('17'),
+                $people <= 25 => $prices->get('26'),
+                default => null,
+            };
 
-            if ($seat === null) {
+            if (blank($price)) {
                 return null;
             }
-            $total += (float) $prices->get($seat);
+            $total += (float) $price;
         }
 
         return $total;

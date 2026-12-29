@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Filament\Home\Resources;
+namespace App\Filament\Resources;
 
-use App\Filament\Home\Resources\StockImagesResource\Pages;
-use App\Filament\Home\Resources\StockImagesResource\RelationManagers;
+use App\Filament\Resources\StockImagesResource\Pages;
+use App\Filament\Resources\StockImagesResource\RelationManagers;
 use App\Models\StockImages;
 use Filament\Forms;
 use Filament\Forms\Components\FileUpload;
@@ -23,7 +23,15 @@ class StockImagesResource extends Resource
 {
     protected static ?string $model = StockImages::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-arrow-down-on-square-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-photo';
+
+    protected static ?string $navigationLabel = 'Stock photos';
+
+    protected static ?string $modelLabel = 'stock photo';
+
+    protected static ?string $navigationGroup = 'Tools';
+
+    protected static ?int $navigationSort = 1;
 
     public static function form(Form $form): Form
     {
@@ -94,16 +102,16 @@ class StockImagesResource extends Resource
 
     public static function canCreate(): bool
     {
-        return Auth::check() && Auth::user()->id === 1; // Replace 1 with the ID of the user who should have access
+        return (bool) Auth::user()?->isAdmin();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Auth::check() && Auth::user()->id === 1; // Replace 1 with the ID of the user who should have access
+        return (bool) Auth::user()?->isAdmin();
     }
 
     public static function canDelete(Model $record): bool
     {
-        return Auth::check() && Auth::user()->id === 1; // Replace 1 with the ID of the user who should have access
+        return (bool) Auth::user()?->isAdmin();
     }
 }

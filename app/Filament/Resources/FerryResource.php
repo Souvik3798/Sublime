@@ -23,25 +23,33 @@ class FerryResource extends Resource
 
     protected static ?string $model = Ferry::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-moon';
+    protected static ?string $navigationIcon = 'heroicon-o-lifebuoy';
 
-    protected static ?string $navigationGroup = 'Transportation';
+    protected static ?string $navigationGroup = 'Transport';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $navigationLabel = 'Ferries';
+
+    protected static ?string $modelLabel = 'ferry';
+
+    protected static ?string $pluralModelLabel = 'ferries';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\TextInput::make('Title')
-                    ->label('Ferry Title')
+                    ->label('Ferry')
                     ->required(),
 
                 Repeater::make('price')
-                    ->label('Location and Class Wise Pricing')
+                    ->label('Price by route and class')
                     ->schema([
                         Select::make('location')
-                            ->label('Location')
+                            ->label('Route')
                             ->options([
                                 'PB-HL' => 'PB-HL',
                                 'HL-NL' => 'HL-NL',
@@ -58,20 +66,19 @@ class FerryResource extends Resource
                                 'Luxury' => 'Luxury',
                                 'Deluxe' => 'Deluxe',
                                 'Silver' => 'Silver',
-                                'Magesty' => 'Magesty',
+                                'Magesty' => 'Majesty',
                             ])
                             ->required(),
                         TextInput::make('price')
                             ->label('Price')
                             ->numeric()
                             ->prefix('₹')
-                            ->suffix('/-')
                             ->required(),
                     ])
-                    ->columns(3), // Adjust the number of columns to match your desired layout
+                    ->columns(3),
                 Hidden::make('user_id')
                     ->default(auth()->id())
-
+                ]),
             ]);
     }
 
@@ -81,11 +88,12 @@ class FerryResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 Tables\Columns\TextColumn::make('Title')
+                    ->label('Ferry')
                     ->sortable()
                     ->searchable(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),

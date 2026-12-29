@@ -8,6 +8,8 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreateHotel extends CreateRecord
 {
+    use \App\Filament\Concerns\CreatesSharedRecord;
+
     protected static string $resource = HotelResource::class;
 
     protected function getRedirectUrl(): string

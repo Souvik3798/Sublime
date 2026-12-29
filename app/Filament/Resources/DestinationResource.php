@@ -17,23 +17,30 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class DestinationResource extends Resource
 {
-    use \App\Filament\Concerns\OwnRecordsOnly;
+    use \App\Filament\Concerns\SharedCatalogue;
 
     protected static ?string $model = destination::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-map-pin';
+    protected static ?string $navigationIcon = 'heroicon-o-map-pin';
 
-    protected static ?string $navigationGroup = 'Transportation';
+    protected static ?string $navigationGroup = 'Transport';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Destinations';
+
+    protected static ?string $modelLabel = 'destination';
+
+    protected static ?string $pluralModelLabel = 'destinations';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
-                Forms\Components\TextInput::make('Title'),
-                Hidden::make('user_id')
-                    ->default(auth()->id())
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
+                static::nameField()->label('Destination'),
+                ]),
             ]);
     }
 
@@ -41,24 +48,21 @@ class DestinationResource extends Resource
     {
         return $table
             ->columns([
-                static::agencyColumn(),
                 TextColumn::make('Title')
+                    ->label('Destination')
                     ->searchable()
                     ->sortable(),
+                ...static::sharedColumns(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                ...static::sharedFilters(),
             ])
             ->actions([
+                ...static::sharedActions(),
                 Tables\Actions\EditAction::make(),
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
-            ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
             ]);
     }
 

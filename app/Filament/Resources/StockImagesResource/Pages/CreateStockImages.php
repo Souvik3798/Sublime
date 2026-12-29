@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Home\Resources\StockImagesResource\Pages;
+namespace App\Filament\Resources\StockImagesResource\Pages;
 
-use App\Filament\Home\Resources\StockImagesResource;
+use App\Filament\Resources\StockImagesResource;
 use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
 

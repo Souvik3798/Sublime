@@ -25,56 +25,68 @@ class CustomerResource extends Resource
 
     protected static ?string $model = Customers::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-user-group';
+    protected static ?string $navigationIcon = 'heroicon-o-user-group';
 
-    protected static ?string $navigationGroup = 'Packages';
+    protected static ?string $navigationGroup = 'Bookings';
 
-    protected static ?int $navigationSort = 11;
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $navigationLabel = 'Customers';
+
+    protected static ?string $modelLabel = 'customer';
+
+    protected static ?string $pluralModelLabel = 'customers';
+
+    protected static ?string $recordTitleAttribute = 'customer';
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['customer', 'number', 'cid'];
+    }
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 TextInput::make('cid')
                     ->label('Customer ID')
                     ->disabled()
                     ->dehydrated()
                     ->default(Str::random(10)),
                 TextInput::make('customer')
-                    ->label('Full Name')
+                    ->label('Full name')
                     ->required(),
                 TextInput::make('number')
-                    ->label('Mobile Number')
+                    ->label('Mobile number')
                     ->prefix('+91')
                     ->required(),
                 TextInput::make('adults')
-                    ->label('Enter the Number of Adults')
+                    ->label('Adults')
                     ->required()
                     ->numeric()
                     ->minValue(1),
                 TextInput::make('childgreaterthan5')
-                    ->label('Enter Number of childrens (5-12 yrs)')
+                    ->label('Children (5–12 years)')
                     ->required()
-                    ->placeholder('if not then please type 0')
                     ->default(0)
                     ->numeric(),
                 TextInput::make('childlessthan5')
-                    ->label('Enter Number of childrens (Upto 2-5 yrs)')
+                    ->label('Children (2–5 years)')
                     ->required()
-                    ->placeholder('if not then please type 0')
                     ->default(0)
                     ->numeric(),
                 DatePicker::make('dateofarrival')
-                    ->label('Date of Arrival')
+                    ->label('Arrival date')
                     ->required(),
                 DatePicker::make('dateofdeparture')
-                    ->label('Date of Departure')
+                    ->label('Departure date')
                     ->required()
                     ->afterOrEqual('dateofarrival'),
                 Hidden::make('user_id')
                     ->default(auth()->id())
-
-
+                ]),
             ]);
     }
 
@@ -86,31 +98,31 @@ class CustomerResource extends Resource
                 TextColumn::make('cid')
                     ->searchable()
                     ->sortable()
-                    ->label('Cutomer ID'),
+                    ->label('Customer ID'),
                 TextColumn::make('customer')
                     ->searchable()
                     ->sortable()
-                    ->label('Customer Name'),
+                    ->label('Customer'),
                 TextColumn::make('number')
                     ->searchable()
                     ->sortable()
                     ->prefix('+91')
-                    ->label('Mobile Number'),
+                    ->label('Mobile number'),
                 TextColumn::make('dateofarrival')
                     ->searchable()
                     ->sortable()
                     ->date()
-                    ->label('Date of Arrival'),
+                    ->label('Arrival date'),
                 TextColumn::make('dateofdeparture')
                     ->searchable()
                     ->date()
                     ->sortable()
-                    ->label('Date of Departure')
+                    ->label('Departure date')
 
 
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

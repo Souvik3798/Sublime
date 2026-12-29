@@ -29,34 +29,39 @@ class IternityTemplateResource extends Resource
 
     protected static ?string $model = IternityTemplate::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-clipboard-document-list';
+    protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-list';
 
     protected static ?string $navigationGroup = 'Templates';
 
-    protected static ?string $modelLabel = 'Itinerary Template';
+    protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'Itinerary Template';
+    protected static ?string $navigationLabel = 'Itinerary templates';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?string $modelLabel = 'itinerary template';
+
+    protected static ?string $pluralModelLabel = 'itinerary templates';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 TextInput::make('Title')
                     ->label('Title')
                     ->required(),
                 Textarea::make('Description')
-                    ->label('Short Description')
+                    ->label('Short description')
                     ->required(),
                 TagsInput::make('locationCovered')
-                    ->label('Locations Covered')
-                    ->placeholder('Type Location Name and press Enter')
+                    ->label('Places covered')
+                    ->placeholder('Type a place and press Enter')
                     ->required(),
                 RichEditor::make('Longdescription')
-                    ->label('Detailed Description'),
+                    ->label('Detailed description'),
                 Hidden::make('user_id')
                     ->default(auth()->id())
+                ]),
             ]);
     }
 
@@ -84,9 +89,10 @@ class IternityTemplateResource extends Resource
                         return $state;
                     }),
                 TagsColumn::make('locationCovered')
+                    ->label('Places covered')
             ])
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

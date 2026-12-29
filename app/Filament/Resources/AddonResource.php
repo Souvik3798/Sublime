@@ -23,24 +23,35 @@ class AddonResource extends Resource
 
     protected static ?string $model = Addon::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-plus-circle';
+    protected static ?string $navigationIcon = 'heroicon-o-plus-circle';
 
-    protected static ?string $navigationGroup = 'General';
+    protected static ?string $navigationGroup = 'Extras';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $navigationLabel = 'Add-ons';
+
+    protected static ?string $modelLabel = 'add-on';
+
+    protected static ?string $pluralModelLabel = 'add-ons';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 TextInput::make('name')
-                    ->label('Please Save Addon'),
+                    ->label('Name')
+                    ->required(),
                 TextInput::make('price')
+                    ->numeric()
+                    ->required()
                     ->label('Price')
-                    ->prefix('₹')
-                    ->suffix('/-'),
+                    ->prefix('₹'),
                 Hidden::make('user_id')
                     ->default(auth()->id())
+                ]),
             ]);
     }
 
@@ -50,18 +61,17 @@ class AddonResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 TextColumn::make('name')
-                    ->label('Addon Name')
+                    ->label('Name')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('price')
-                    ->label('Addon Rate')
-                    ->prefix('₹.')
-                    ->suffix('/-')
+                    ->label('Price')
+                    ->prefix('₹')
                     ->searchable()
                     ->sortable(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

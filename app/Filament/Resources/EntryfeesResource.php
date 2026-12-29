@@ -22,25 +22,35 @@ class EntryfeesResource extends Resource
 
     protected static ?string $model = Entryfees::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-banknotes';
-    protected static ?string $navigationGroup = 'General';
-    protected static ?string $label = 'Entry Fees';
+    protected static ?string $navigationIcon = 'heroicon-o-ticket';
+
+    protected static ?string $navigationGroup = 'Extras';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Entry fees';
+
+    protected static ?string $modelLabel = 'entry fee';
+
+    protected static ?string $pluralModelLabel = 'entry fees';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\TextInput::make('place')
                     ->required()
                     ->label('Place'),
                 TextInput::make('fee')
                     ->numeric()
-                    ->label('Amount Per Person')
-                    ->prefix('₹.')
-                    ->suffix('/-')
+                    ->label('Amount per person')
+                    ->prefix('₹')
                     ->required(),
                 Hidden::make('user_id')
                     ->default(auth()->id()),
+                ]),
             ]);
     }
 
@@ -50,14 +60,15 @@ class EntryfeesResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 TextColumn::make('place')
-                    ->label('Place'),
+                    ->label('Place')
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('fee')
                     ->label('Amount')
-                    ->prefix('₹.')
-                    ->suffix('/-')
+                    ->prefix('₹')
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

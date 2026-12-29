@@ -8,6 +8,8 @@ use Filament\Resources\Pages\CreateRecord;
 
 class CreateDestination extends CreateRecord
 {
+    use \App\Filament\Concerns\CreatesSharedRecord;
+
     protected static string $resource = DestinationResource::class;
 
     protected function getRedirectUrl(): string

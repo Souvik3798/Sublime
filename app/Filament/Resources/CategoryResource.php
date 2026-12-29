@@ -20,25 +20,30 @@ class CategoryResource extends Resource
 
     protected static ?string $model = Category::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-tag';
+    protected static ?string $navigationIcon = 'heroicon-o-tag';
 
-    protected static ?string $navigationGroup = 'General';
+    protected static ?string $navigationGroup = 'Templates';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 3;
 
-    protected static ?string $modelLabel = 'Package Category';
+    protected static ?string $navigationLabel = 'Package categories';
 
-    protected static ?string $navigationLabel = 'Package Category';
+    protected static ?string $modelLabel = 'package category';
+
+    protected static ?string $pluralModelLabel = 'package categories';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\TextInput::make('name')
                     ->label('Category Name')
                     ->required(),
                 Hidden::make('user_id')
                     ->default(auth()->id())
+                ]),
             ]);
     }
 
@@ -53,7 +58,7 @@ class CategoryResource extends Resource
                     ->searchable(),
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

@@ -23,43 +23,51 @@ class CabResource extends Resource
 
     protected static ?string $model = Cab::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-truck';
+    protected static ?string $navigationIcon = 'heroicon-o-truck';
 
-    protected static ?string $navigationGroup = 'Transportation';
+    protected static ?string $navigationGroup = 'Transport';
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $navigationLabel = 'Cabs';
+
+    protected static ?string $modelLabel = 'cab service';
+
+    protected static ?string $pluralModelLabel = 'cab services';
 
     public static function form(Form $form): Form
     {
         return $form
+            ->columns(1)
             ->schema([
+                \Filament\Forms\Components\Section::make()->columns(2)->schema([
                 Forms\Components\TextInput::make('Title')
-                    ->label('Cab Service Title')
+                    ->label('Cab service')
                     ->required(),
 
                 Repeater::make('price')
-                    ->label('Vehicle Pricing')
+                    ->label('Price by vehicle size')
                     ->schema([
                         Select::make('vehicle_type')
-                            ->label('Vehicle Type')
+                            ->label('Vehicle size')
                             ->options([
-                                '7' => '7 Seater',
-                                '13' => '13 Seater',
-                                '17' => '17 Seater',
-                                '26' => '26 Seater',
+                                '7' => '7-seater',
+                                '13' => '13-seater',
+                                '17' => '17-seater',
+                                '26' => '26-seater',
                             ])
                             ->required(),
                         TextInput::make('price')
                             ->label('Price')
                             ->numeric()
                             ->prefix('₹')
-                            ->suffix('/-')
                             ->required(),
                     ])
                     ->columns(2),
 
                 Hidden::make('user_id')
                     ->default(auth()->id()),
+                ]),
             ]);
     }
 
@@ -70,12 +78,13 @@ class CabResource extends Resource
             ->columns([
                 static::agencyColumn(),
                 Tables\Columns\TextColumn::make('Title')
+                    ->label('Cab service')
                     ->sortable()
                     ->searchable(),
 
             ])->defaultSort('updated_at', 'desc')
             ->filters([
-                //
+                static::agencyFilter(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
