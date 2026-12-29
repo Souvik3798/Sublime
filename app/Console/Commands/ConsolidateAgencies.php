@@ -142,6 +142,7 @@ class ConsolidateAgencies extends Command
             $this->line("Remove: #{$agency->id} {$agency->name}" . ($agency->is_admin ? ' (also has admin rights)' : ''));
         }
 
+        $this->line('Checking the database and the photos...');
         $this->checkBeforeStart();
         $folder = $this->folder($apply ? '' : '-dry-run');
         if ($apply) {
@@ -158,6 +159,7 @@ class ConsolidateAgencies extends Command
         try {
             // Nobody can add a record to these accounts until this is finished.
             DB::table('users')->lockForUpdate()->get();
+            $this->line('Moving everything to Admin...');
             $before = $this->picture();
             $this->archive();
             $this->moveCatalogue();
@@ -170,6 +172,7 @@ class ConsolidateAgencies extends Command
             foreach ($this->merged as $table => $ids) {
                 DB::table($table)->whereIn('id', array_keys($ids))->delete();
             }
+            $this->line('Comparing with before...');
             $after = $this->picture();
             $this->check($before, $after);
             $this->removeAccounts($after);
@@ -542,8 +545,7 @@ class ConsolidateAgencies extends Command
     {
         $broken = [];
         foreach ($this->tables() as $table) {
-            foreach (Schema::getForeignKeys($table) as $key) {
-                [$column, $parent, $parentKey] = [$key['columns'][0], $key['foreign_table'], $key['foreign_columns'][0]];
+            foreach ($this->links($table) as [$column, $parent, $parentKey]) {
                 $count = DB::table("{$table} as child")->whereNotNull("child.{$column}")
                     ->whereNotExists(fn ($query) => $query->from("{$parent} as parent")->whereColumn("parent.{$parentKey}", "child.{$column}"))->count();
                 if ($count) {
@@ -571,6 +573,23 @@ class ConsolidateAgencies extends Command
         }
 
         return $broken;
+    }
+
+    /** @return array<array{string, string, string}> column, linked table, linked column */
+    private function links(string $table): array
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            return array_map(fn ($key) => [$key['columns'][0], $key['foreign_table'], $key['foreign_columns'][0]], Schema::getForeignKeys($table));
+        }
+        // Schema::getForeignKeys() searches every database on the server, which is slow on shared hosting.
+        preg_match_all('/FOREIGN KEY \(`(\w+)`\) REFERENCES `(\w+)` \(`(\w+)`\)/', $this->createStatement($table), $links, PREG_SET_ORDER);
+
+        return array_map(fn ($link) => array_slice($link, 1), $links);
+    }
+
+    private function createStatement(string $table): string
+    {
+        return ((array) DB::selectOne("SHOW CREATE TABLE `{$table}`"))['Create Table'];
     }
 
     private function missingImages(): array
@@ -694,7 +713,7 @@ class ConsolidateAgencies extends Command
             DB::statement("SET time_zone='+00:00'");
         }
         foreach ($this->tables() as $table) {
-            $create = $mysql ? ((array) DB::selectOne("SHOW CREATE TABLE `{$table}`"))['Create Table']
+            $create = $mysql ? $this->createStatement($table)
                 : DB::table('sqlite_master')->where('type', 'table')->where('name', $table)->value('sql');
             $write("DROP TABLE IF EXISTS {$quote}{$table}{$quote};\n{$create};\n");
             $count = 0;
