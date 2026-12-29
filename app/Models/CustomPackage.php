@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 class CustomPackage extends Model
 {
@@ -38,6 +39,9 @@ class CustomPackage extends Model
         'price_display',
     ];
 
+    // What happened to one quote; a copy of the package starts fresh.
+    public const TRACKING = ['viewed_at', 'lost_at', 'accepted_at', 'accepted_by', 'accepted_total'];
+
     protected $casts = [
         'inclusions' => 'array',
         'exclusions' => 'array',
@@ -50,6 +54,7 @@ class CustomPackage extends Model
         'water_sports' => 'array',
         'viewed_at' => 'datetime',
         'lost_at' => 'datetime',
+        'accepted_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -67,8 +72,16 @@ class CustomPackage extends Model
         return match (true) {
             (bool) $this->voucher => 'Confirmed',
             $this->lost_at !== null => 'Lost',
+            $this->accepted_at !== null => 'Accepted by customer',
             default => 'Not confirmed',
         };
+    }
+
+    public function openForAcceptance(): bool
+    {
+        $arrival = $this->customers?->dateofarrival;
+
+        return ! $this->voucher && ! $this->lost_at && ! ($arrival && Carbon::parse($arrival)->endOfDay()->isPast());
     }
 
     public function category(): BelongsTo

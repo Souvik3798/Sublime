@@ -811,6 +811,10 @@ class CustomPackageResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['customers', 'user']))
             ->columns([
+                TextColumn::make('id')
+                    ->label('No.')
+                    ->sortable()
+                    ->searchable(),
                 static::agencyColumn(),
                 TextColumn::make('customers.customer')
                     ->label('Customer')
@@ -842,7 +846,10 @@ class CustomPackageResource extends Resource
                     ->label('Booking')
                     ->badge()
                     ->state(fn (CustomPackage $record) => $record->bookingStatus())
-                    ->color(fn ($state) => ['Confirmed' => 'success', 'Lost' => 'gray'][$state] ?? 'warning')
+                    ->color(fn ($state) => ['Confirmed' => 'success', 'Accepted by customer' => 'info', 'Lost' => 'gray'][$state] ?? 'warning')
+                    ->description(fn (CustomPackage $record) => $record->accepted_at
+                        ? "{$record->accepted_by}, ₹" . number_format($record->accepted_total) . ', ' . $record->accepted_at->format('d M Y')
+                        : null)
                     ->sortable(),
                 TextColumn::make('viewed_at')
                     ->label('Opened by customer')
@@ -854,10 +861,11 @@ class CustomPackageResource extends Resource
                 static::agencyFilter(),
                 Tables\Filters\SelectFilter::make('booking')
                     ->label('Booking')
-                    ->options(['confirmed' => 'Confirmed', 'open' => 'Not confirmed', 'lost' => 'Lost'])
+                    ->options(['accepted' => 'Accepted by customer', 'confirmed' => 'Confirmed', 'open' => 'Not confirmed', 'lost' => 'Lost'])
                     ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
                         'confirmed' => $query->where('voucher', true),
-                        'open' => $query->where('voucher', false)->whereNull('lost_at'),
+                        'accepted' => $query->where('voucher', false)->whereNull('lost_at')->whereNotNull('accepted_at'),
+                        'open' => $query->where('voucher', false)->whereNull('lost_at')->whereNull('accepted_at'),
                         'lost' => $query->whereNotNull('lost_at'),
                         default => $query,
                     }),
@@ -888,7 +896,7 @@ class CustomPackageResource extends Resource
                         }),
                     DeleteAction::make(),
                     ReplicateAction::make()->label('Duplicate')
-                        ->excludeAttributes(['viewed_at', 'lost_at'])
+                        ->excludeAttributes(CustomPackage::TRACKING)
                         ->visible(fn () => static::canCreate()),
                 ])
             // First, so WhatsApp is in view without scrolling the wide table.

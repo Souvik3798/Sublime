@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CustomPackageResource\Pages;
 
 use App\Filament\Resources\CustomPackageResource;
+use App\Models\CustomPackage;
 use Filament\Actions;
 use Filament\Pages\Actions\Action;
 use Filament\Pages\Actions\CreateAction;
@@ -43,7 +44,7 @@ class EditCustomPackage extends EditRecord
         abort_unless(CustomPackageResource::canCreate(), 403);
         $model = $this->getModel();
         $inputValues = $this->form->getState();
-        $newModel = $record->replicate(['viewed_at', 'lost_at']);
+        $newModel = $record->replicate(CustomPackage::TRACKING);
         unset($inputValues['id']);
         $newModel->fill($inputValues);
         $newModel->save();

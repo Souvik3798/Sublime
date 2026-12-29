@@ -8,9 +8,11 @@ use App\Models\Customers;
 use App\Models\CustomPackage;
 use App\Models\Refund;
 use App\Models\User;
+use App\Notifications\QuotationAccepted;
 use App\Support\PackagePrice;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 
@@ -98,3 +100,48 @@ it('drops unsafe code from the day text and shows only the agency\'s own highlig
     $this->agency->update(['highlights' => ['Since 2002']]);
     $this->get($this->link)->assertSee('Since 2002');
 });
+
+it('lets the customer accept the quotation and tells the agency once', function () {
+    Notification::fake();
+    $this->travelTo('2027-01-01');
+    $this->package->update(['price' => 1000]);
+    $accept = URL::signedRoute('CustomPackage.accept', $this->package, absolute: false);
+    $this->get($this->link)->assertSee('Accept quotation')->assertSee(e($accept), false)->assertDontSee('Book on WhatsApp');
+
+    $this->post("/{$this->package->id}/accept", ['name' => 'Asha', 'total' => 1000])->assertForbidden();
+    $this->post($accept, ['name' => ' ', 'total' => 1000])->assertSessionHasErrors('name');
+    $this->followingRedirects()->post($accept, ['name' => 'Asha', 'total' => 900])->assertSee('The price changed');
+    expect($this->package->fresh()->accepted_at)->toBeNull();
+
+    foreach ([1, 2] as $tap) {
+        $this->followingRedirects()->post($accept, ['name' => 'Asha <b>', 'total' => 1000])
+            ->assertSee('You accepted this quotation')->assertSee('Asha <b>')->assertDontSee('Accept quotation');
+    }
+    expect($this->package->fresh())->bookingStatus()->toBe('Accepted by customer')->accepted_total->toEqual(1000);
+    Notification::assertSentToTimes($this->agency, QuotationAccepted::class, 1);
+    expect((string) (new QuotationAccepted($this->package->fresh()))->toMail($this->agency)->render())
+        ->toContain("quotation no. {$this->package->id}")->toContain("/admin/custom-packages/{$this->package->id}/edit");
+
+    // A new price needs a new yes.
+    $this->package->fresh()->update(['price' => 1200]);
+    $this->get($this->link)->assertSee('Accept quotation');
+
+    $this->actingAs($this->agency);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $this->post($accept, ['name' => 'Agency', 'total' => 1200])->assertForbidden();
+    Livewire::test(ListCustomPackages::class)
+        ->filterTable('booking', 'accepted')->assertCanSeeTableRecords([$this->package])->assertCanNotSeeTableRecords([$this->other])
+        ->removeTableFilters()->searchTable((string) $this->other->id)->assertCanSeeTableRecords([$this->other]);
+});
+
+it('stops taking confirmations for lost, booked or past trips', function (array $change, string $today) {
+    $this->travelTo($today);
+    $this->package->forceFill($change)->save();
+    $this->get($this->link)->assertOk()->assertDontSee('Accept quotation');
+    $this->post(URL::signedRoute('CustomPackage.accept', $this->package, absolute: false), ['name' => 'Asha', 'total' => 0])->assertRedirect();
+    expect($this->package->fresh()->accepted_at)->toBeNull();
+})->with([
+    'lost' => [['lost_at' => '2027-01-01'], '2027-01-02'],
+    'booked' => [['voucher' => true], '2027-01-02'],
+    'past' => [[], '2027-01-11'],
+]);

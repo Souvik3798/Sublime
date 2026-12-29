@@ -4,7 +4,9 @@
     $departure = $customer?->dateofdeparture;
     $phone = trim((string) $agency?->phone);
     $number = \App\Support\WhatsApp::number($phone);
-    $book = $number ? \App\Support\WhatsApp::url($phone, "Hello {$agency->name}, I would like to book package no. {$record->id} for " . ($customer?->customer ?? 'my trip') . '.') : null;
+    $total = (int) round($price['total']);
+    $accepted = $record->accepted_at && (int) $record->accepted_total === $total;
+    $canAccept = ! $accepted && $record->openForAcceptance();
     $cover = $stays->pluck('photos')->flatten()->first();
     $nights = fn ($stay) => $stay['from'] === $stay['to'] ? 'Night ' . $stay['from'] : "Nights {$stay['from']} to {$stay['to']}";
     $words = Str::ucfirst(\Illuminate\Support\Number::spell(round($price['total']), locale: 'en_IN'));
@@ -99,9 +101,17 @@
         .sign { margin-top: 1.8rem; break-inside: avoid; }
         .sign .pen { font-size: 1.7rem; line-height: 1.3; }
 
+        .confirm { margin-top: 2rem; padding: 1.2rem 1.4rem 1.4rem; border: 1.5px solid var(--press); scroll-margin-top: 1rem; break-inside: avoid; }
+        .confirm h2 { border: 0; padding: 0; margin-bottom: .4rem; }
+        .confirm p .pen { font-size: 1.15em; }
+        .confirm label { display: block; margin-top: .9rem; }
+        .confirm input.pen { display: block; width: 100%; padding: .3rem .2rem; border: 0; border-bottom: 1px dotted var(--ink); border-radius: 0; background: none; font-size: 1.4rem; }
+        .confirm input:focus { outline: 0; border-bottom: 2px solid var(--pen); }
+        .confirm button { margin: 1rem 0 .6rem; }
+
         .tray { position: sticky; bottom: 0; display: flex; justify-content: center; gap: .75rem; padding: .7rem 1rem; background: var(--desk); border-top: 1px solid var(--rule); }
-        .tray a, .tray button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .4rem 1.3rem; border: 1.5px solid var(--press); border-radius: .2rem; background: var(--paper); color: var(--press); font: 600 1rem Gelasio, Georgia, serif; text-decoration: none; cursor: pointer; }
-        .tray a { background: var(--press); color: #fff; }
+        .tray a, .tray button, .confirm button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .4rem 1.3rem; border: 1.5px solid var(--press); border-radius: .2rem; background: var(--paper); color: var(--press); font: 600 1rem Gelasio, Georgia, serif; text-decoration: none; cursor: pointer; }
+        .tray a, .confirm button { background: var(--press); color: #fff; }
 
         @media screen and (max-width: 36rem) {
             html { font-size: 100%; }
@@ -123,7 +133,7 @@
             * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
             html { font-size: 10pt; }
             body { background: none; }
-            .tray { display: none; }
+            .tray, .confirm button { display: none; }
             .sheet { width: 100%; margin: 0; padding: 0; background: none; box-shadow: none; }
             .sheet + .sheet { margin-top: 9mm; }
             .sheet.first { break-after: page; }
@@ -190,6 +200,32 @@
                 <p>With warm regards,</p>
                 <p class="pen">{{ $agency?->name }}</p>
             </div>
+
+            @if ($accepted || $record->voucher)
+                <div class="confirm" id="confirm">
+                    <h2>{{ $record->voucher ? 'Booking confirmed' : 'You accepted this quotation' }}</h2>
+                    @if ($accepted)<p>Accepted by <span class="pen">{{ $record->accepted_by }}</span> on <span class="pen">{{ $record->accepted_at->format('d M Y') }}</span></p>@endif
+                    @unless ($record->voucher)<p>Thank you. {{ $agency?->name }} will contact you about the payment and the next steps.</p>@endunless
+                </div>
+            @elseif ($canAccept)
+                <div class="confirm" id="confirm">
+                    <h2>Your confirmation</h2>
+                    @if (session('notice'))<p role="alert"><strong>{{ session('notice') }}</strong></p>@endif
+                    <p>Yes, I would like to go ahead with this package for <span class="pen">{{ $money($total) }}</span>.</p>
+                    @auth
+                        <p class="soft">Your customer writes their name and accepts here.</p>
+                    @else
+                        <form method="post" action="{{ URL::signedRoute('CustomPackage.accept', $record, absolute: false) }}">
+                            <input type="hidden" name="total" value="{{ $total }}">
+                            <label for="name">Write your name</label>
+                            <input class="pen" id="name" name="name" value="{{ old('name') }}" maxlength="100" autocomplete="name" required>
+                            @error('name')<p role="alert"><strong>{{ $message }}</strong></p>@enderror
+                            <button type="submit">Accept quotation</button>
+                            <p class="soft">You do not pay anything now. {{ $agency?->name }} will contact you.</p>
+                        </form>
+                    @endauth
+                </div>
+            @endif
         </div>
 
         @if ($days->isNotEmpty())
@@ -283,7 +319,7 @@
     </main>
 
     <div class="tray">
-        @if ($book)<a href="{{ $book }}">Book on WhatsApp</a>@endif
+        @if ($canAccept)<a href="#confirm">Accept quotation</a>@endif
         <button type="button" onclick="window.print()">Print or save PDF</button>
     </div>
 </body>

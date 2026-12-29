@@ -32,6 +32,9 @@ class RecentQuotes extends TableWidget
                         PackagePrice::calculate($record->attributesToArray(), $record->customers)['total']
                     )),
                 TextColumn::make('created_at')->label('Created')->since(),
+                TextColumn::make('booking')->badge()
+                    ->state(fn (CustomPackage $record) => $record->bookingStatus())
+                    ->color(fn ($state) => ['Confirmed' => 'success', 'Accepted by customer' => 'info', 'Lost' => 'gray'][$state] ?? 'warning'),
                 TextColumn::make('viewed_at')->label('Opened by customer')->since()->placeholder('Not yet'),
             ])
             ->recordUrl(fn (CustomPackage $record) => CustomPackageResource::getUrl('edit', ['record' => $record]))
