@@ -64,6 +64,7 @@ class IternityTemplateResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 TextColumn::make('Title')
                     ->label('Title')
                     ->searchable()
@@ -97,10 +98,7 @@ class IternityTemplateResource extends Resource
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

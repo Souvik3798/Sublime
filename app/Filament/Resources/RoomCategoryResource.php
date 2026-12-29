@@ -40,9 +40,7 @@ class RoomCategoryResource extends Resource
                     ->required(),
                 Forms\Components\Select::make('hotel_id')
                     ->label('Hotel')
-                    ->relationship('hotel', 'hotelName', function ($query) {
-                        $query->where('user_id', auth()->id());
-                    })
+                    ->relationship('hotel', 'hotelName', fn ($query) => static::own($query))
                     ->required(),
                 Forms\Components\TextInput::make('cp')
                     ->label('CP (Price)')
@@ -79,6 +77,7 @@ class RoomCategoryResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 Tables\Columns\TextColumn::make('category')
                     ->label('Room Type')
                     ->searchable()
@@ -100,10 +99,7 @@ class RoomCategoryResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

@@ -43,13 +43,13 @@ class PaymentResource extends Resource
         return $form
             ->schema([
                 Select::make('customers_id')
-                    ->relationship('customers', 'customer', fn ($query) => $query->where('user_id', auth()->id()))
+                    ->relationship('customers', 'customer', fn ($query) => static::own($query))
                     ->live()
                     ->searchable()
                     ->required(),
                 Select::make('custom_package')
                     ->options(function (callable $get) {
-                        $package = CustomPackage::where('user_id', auth()->id())->where('customers_id', $get('customers_id'))->get();
+                        $package = static::own(CustomPackage::query())->where('customers_id', $get('customers_id'))->get();
                         if (!$package) {
                             return;
                         }
@@ -94,6 +94,7 @@ class PaymentResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 TextColumn::make('customers.customer')
                     ->sortable()
                     ->searchable(),
@@ -133,10 +134,7 @@ class PaymentResource extends Resource
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

@@ -34,9 +34,7 @@ class HotelResource extends Resource
             ->schema([
                 Select::make('hotel_category_id')
                     ->label('Hotel Category')
-                    ->relationship('hotel_category', 'category', function ($query) {
-                        $query->where('user_id', auth()->id());
-                    })
+                    ->relationship('hotel_category', 'category', fn ($query) => static::own($query))
                     ->required(),
                 Forms\Components\TextInput::make('hotelName')
                     ->label('Hotel Name')
@@ -49,9 +47,7 @@ class HotelResource extends Resource
                         Hidden::make('user_id')
                             ->default(auth()->id()),
                     ])
-                    ->relationship('destination', 'Title', function ($query) {
-                        $query->where('user_id', auth()->id());
-                    })
+                    ->relationship('destination', 'Title', fn ($query) => static::own($query))
                     ->required(),
                 Hidden::make('user_id')
                     ->default(auth()->id())
@@ -63,6 +59,7 @@ class HotelResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 Tables\Columns\TextColumn::make('hotelName')
                     ->label('Hotel Name')
                     ->sortable()
@@ -86,10 +83,7 @@ class HotelResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

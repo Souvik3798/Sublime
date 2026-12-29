@@ -48,6 +48,7 @@ class AddonResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 TextColumn::make('name')
                     ->label('Addon Name')
                     ->searchable()
@@ -73,10 +74,7 @@ class AddonResource extends Resource
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

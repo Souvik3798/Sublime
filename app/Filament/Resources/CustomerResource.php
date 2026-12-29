@@ -78,6 +78,7 @@ class CustomerResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 TextColumn::make('cid')
                     ->searchable()
                     ->sortable()
@@ -118,10 +119,7 @@ class CustomerResource extends Resource
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

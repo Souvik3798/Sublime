@@ -37,6 +37,6 @@ class EditCustomPackage extends EditRecord
         unset($inputValues['id']);
         $newModel->fill($inputValues);
         $newModel->save();
-        $this->redirect(route('filament.admin.resources.custom-packages.index'));
+        $this->redirect($this->getResource()::getUrl('index'));
     }
 }

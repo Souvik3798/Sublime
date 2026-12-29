@@ -68,6 +68,7 @@ class CabResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 Tables\Columns\TextColumn::make('Title')
                     ->sortable()
                     ->searchable(),
@@ -86,10 +87,7 @@ class CabResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

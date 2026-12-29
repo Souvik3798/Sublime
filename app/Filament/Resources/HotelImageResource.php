@@ -34,9 +34,7 @@ class HotelImageResource extends Resource
             ->schema([
                 Forms\Components\Select::make('hotel_id')
                     ->label('Hotel')
-                    ->relationship('hotel', 'hotelName', function ($query) {
-                        $query->where('user_id', auth()->id());
-                    })
+                    ->relationship('hotel', 'hotelName', fn ($query) => static::own($query))
                     ->unique(table: HotelImage::class, ignoreRecord: true)
                     ->required(),
                 Forms\Components\FileUpload::make('images')
@@ -59,6 +57,7 @@ class HotelImageResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 Tables\Columns\TextColumn::make('hotel.hotelName')
                     ->searchable()
                     ->sortable(),
@@ -82,10 +81,7 @@ class HotelImageResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

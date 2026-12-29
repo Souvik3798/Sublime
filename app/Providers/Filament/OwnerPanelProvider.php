@@ -41,6 +41,7 @@ class OwnerPanelProvider extends PanelProvider
             ->brandName('Sublime Islands')
             ->brandLogo('https://www.sublimeislands.com/assets/logo-7cd34941.png')
             ->font('Agbalumo', provider: GoogleFontProvider::class)
+            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverResources(in: app_path('Filament/Owner/Resources'), for: 'App\\Filament\\Owner\\Resources')
             ->discoverPages(in: app_path('Filament/Owner/Pages'), for: 'App\\Filament\\Owner\\Pages')
             ->pages([

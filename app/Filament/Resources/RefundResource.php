@@ -54,6 +54,7 @@ class RefundResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 Tables\Columns\TextColumn::make('point')
                     ->label('Policy'),
             ])->defaultSort('updated_at', 'desc')
@@ -63,9 +64,6 @@ class RefundResource extends Resource
             ->actions([
                 Tables\Actions\EditAction::make(),
             ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            })
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
             ])
@@ -73,10 +71,7 @@ class RefundResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

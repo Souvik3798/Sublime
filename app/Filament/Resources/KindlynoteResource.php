@@ -52,6 +52,7 @@ class KindlynoteResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 Tables\Columns\TextColumn::make('point')
                     ->label('Kindly Note'),
             ])->defaultSort('updated_at', 'desc')
@@ -68,10 +69,7 @@ class KindlynoteResource extends Resource
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

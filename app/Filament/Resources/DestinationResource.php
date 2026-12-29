@@ -41,6 +41,7 @@ class DestinationResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 TextColumn::make('Title')
                     ->searchable()
                     ->sortable(),
@@ -58,10 +59,7 @@ class DestinationResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array

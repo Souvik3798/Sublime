@@ -46,7 +46,7 @@ class PackageTemplateResource extends Resource
                 // ->required(),
                 Select::make('category_id')
                     ->label('Category')
-                    ->options(Category::where('user_id', auth()->id())->pluck('name', 'id'))
+                    ->options(static::own(Category::query())->pluck('name', 'id'))
                     ->required(),
                 TextInput::make('days')
                     ->required()
@@ -77,6 +77,7 @@ class PackageTemplateResource extends Resource
     {
         return $table
             ->columns([
+                static::agencyColumn(),
                 TextColumn::make('name')
                     ->label('Title')
                     ->searchable()
@@ -104,10 +105,7 @@ class PackageTemplateResource extends Resource
             ])
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
-            ])
-            ->modifyQueryUsing(function ($query) {
-                return $query->where('user_id', auth()->id());
-            });
+            ]);
     }
 
     public static function getRelations(): array
