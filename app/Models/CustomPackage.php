@@ -41,6 +41,7 @@ class CustomPackage extends Model
         'user_id',
         'water_sports',
         'price_display',
+        'design',
     ];
 
     // What happened to one quote; a copy of the package starts fresh.

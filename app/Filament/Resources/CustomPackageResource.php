@@ -20,6 +20,7 @@ use App\Models\IternityTemplate;
 use App\Models\PackageTemplate;
 use App\Models\RoomCategory;
 use App\Models\User;
+use App\Support\CustomerPage;
 use App\Support\PackagePrice;
 use App\Support\WhatsApp;
 use Closure;
@@ -812,6 +813,11 @@ class CustomPackageResource extends Resource
                                     ->required()
                                     ->selectablePlaceholder(false)
                                     ->helperText('Your margin is never shown: it is spread over the section prices.'),
+                                Select::make('design')
+                                    ->label('Design the customer sees')
+                                    ->options(array_map(fn ($design) => $design[0], CustomerPage::DESIGNS))
+                                    ->placeholder('Default design')
+                                    ->helperText('See all designs and change the default under Quotation design.'),
                                 Checkbox::make('voucher')
                                     ->label('Booking confirmed')
                                     ->helperText('Shown as "Confirmed" on the payment voucher.'),

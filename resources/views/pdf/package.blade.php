@@ -25,16 +25,16 @@
     <meta property="og:description" content="Your travel package from {{ $agency?->name }}">
     @if ($cover)<meta property="og:image" content="{{ asset('storage/' . $cover) }}">@endif
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link rel="stylesheet" href="https://fonts.bunny.net/css?family=gelasio:400,500,600,700|kalam:400,700&display=swap">
+    @if ($design === 'letter')<link rel="stylesheet" href="https://fonts.bunny.net/css?family=gelasio:400,500,600,700|kalam:400,700&display=swap">@endif
     <style>
-        :root { --ink: #1c2b45; --pen: #1f3fa8; --press: #1b3a7a; --soft: #52617c; --rule: #b9c9e6; --paper: #fdfdfb; --desk: #cfd9e8; }
+        :root { --ink: #1c2b45; --pen: #1f3fa8; --press: #1b3a7a; --soft: #52617c; --rule: #b9c9e6; --paper: #fdfdfb; --desk: #cfd9e8; --text: Gelasio, Georgia, serif; --hand: Kalam, 'Segoe Print', cursive; }
         * { box-sizing: border-box; margin: 0; }
         html { font-size: 106.25%; }
-        body { font: 400 1rem/1.6 Gelasio, Georgia, serif; color: var(--ink); background: var(--desk); overflow-wrap: anywhere; font-variant-numeric: lining-nums; }
+        body { font: 400 1rem/1.6 var(--text); color: var(--ink); background: var(--desk); overflow-wrap: anywhere; font-variant-numeric: lining-nums; }
         ul { padding: 0; list-style: none; }
         a { color: inherit; text-decoration: none; }
         a:focus-visible, button:focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; }
-        .pen { font-family: Kalam, 'Segoe Print', cursive; color: var(--pen); font-weight: 400; }
+        .pen { font-family: var(--hand); color: var(--pen); font-weight: 400; }
         .soft { color: var(--soft); }
 
         .sheet { width: min(50rem, 100% - 1.25rem); margin: 2rem auto; padding: clamp(1.4rem, 6vw, 4rem); background: var(--paper); box-shadow: 0 1px 2px rgba(28, 43, 69, .25), 0 .8rem 1.8rem rgba(28, 43, 69, .16); }
@@ -81,7 +81,7 @@
         .prose > * + * { margin-top: .55rem; }
         .prose ul, .prose ol { padding-left: 1.2rem; list-style: revert; }
 
-        .prints { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin: 1rem 0 .5rem; padding-inline: .25rem; }
+        .prints { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0 .5rem; padding-inline: .25rem; }
         .prints img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; padding: .35rem .35rem 1.1rem; background: #fff; box-shadow: 0 1px 4px rgba(28, 43, 69, .4); }
         .prints img:nth-child(odd) { transform: rotate(-1.6deg); }
         .prints img:nth-child(even) { transform: rotate(1.2deg); }
@@ -90,7 +90,7 @@
         .list h3 { font-size: 1rem; }
         .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem 2.5rem; }
         .marks li { position: relative; padding-left: 1.7rem; margin-top: .45rem; }
-        .marks li::before { position: absolute; left: 0; font-family: Kalam, cursive; font-weight: 700; color: var(--pen); }
+        .marks li::before { position: absolute; left: 0; font-family: var(--hand); font-weight: 700; color: var(--pen); }
         .yes li::before { content: '✓'; }
         .not li::before { content: '✕'; }
         .small { font-size: .92rem; }
@@ -110,7 +110,7 @@
         .confirm button { margin: 1rem 0 .6rem; }
 
         .tray { position: sticky; bottom: 0; display: flex; justify-content: center; gap: .75rem; padding: .7rem 1rem; background: var(--desk); border-top: 1px solid var(--rule); }
-        .tray a, .tray button, .confirm button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .4rem 1.3rem; border: 1.5px solid var(--press); border-radius: .2rem; background: var(--paper); color: var(--press); font: 600 1rem Gelasio, Georgia, serif; text-decoration: none; cursor: pointer; }
+        .tray a, .tray button, .confirm button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .4rem 1.3rem; border: 1.5px solid var(--press); border-radius: .2rem; background: var(--paper); color: var(--press); font: 600 1rem var(--text); text-decoration: none; cursor: pointer; }
         .tray a, .confirm button { background: var(--press); color: #fff; }
 
         @media screen and (max-width: 36rem) {
@@ -121,12 +121,12 @@
             .letterhead strong { font-size: 1.3rem; }
             .row, .list > div { grid-template-columns: 1fr; gap: .25rem; }
             .when { display: flex; align-items: baseline; gap: .6rem; }
-            .prints { grid-template-columns: 1fr 1fr; }
+            .prints { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .bill .no { display: none; }
             .bill th, .bill td { padding-inline: .6rem; }
             .bill .amount { width: 7.2rem; }
             .bill tfoot .amount { font-size: 1.25rem; }
-            .tray > * { flex: 1; padding-inline: .5rem; }
+            .tray > :is(a, button) { flex: 1; padding-inline: .5rem; }
         }
         @media print {
             @page { size: A4; margin: 15mm; }
@@ -141,9 +141,20 @@
             h2, h3 { break-after: avoid; }
         }
     </style>
+    @includeUnless($design === 'letter', "pdf.designs.{$design}")
 </head>
 <body>
     <main>
+        @if (in_array($design, ['lagoon', 'magazine']))
+            <div class="cover">
+                @if ($cover)<img src="{{ asset('storage/' . $cover) }}" alt="">@endif
+                <div>
+                    <p>{{ $agency?->name }}</p>
+                    <p class="cover-name">{{ $record->name }}</p>
+                    <p>{{ collect([$route->join(', ', ' and '), $record->nights . ' ' . Str::plural('night', (int) $record->nights)])->filter()->join(', ') }}</p>
+                </div>
+            </div>
+        @endif
         <div class="sheet first">
             @if ($agency)
                 <header class="letterhead">

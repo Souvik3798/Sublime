@@ -18,6 +18,8 @@ Route::get('/{record}/view', [CustomerpdfController::class, 'view'])->name('Cust
     // Relative, so links survive http/https and domain changes; tracking parameters added by apps are ignored.
     ->middleware(ValidateSignature::relative(['fbclid', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign']));
 
+Route::get('/designs/{design}', [CustomerpdfController::class, 'preview'])->name('design.preview')->middleware(VerifyUser::class);
+
 // The signed address is the proof here, so a page left open for days can still be accepted.
 Route::post('/{record}/accept', [CustomerpdfController::class, 'accept'])->name('CustomPackage.accept')
     ->middleware([ValidateSignature::relative(), 'throttle:20,1'])->withoutMiddleware(ValidateCsrfToken::class);

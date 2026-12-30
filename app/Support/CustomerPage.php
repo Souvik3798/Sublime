@@ -15,12 +15,23 @@ use App\Models\Kindlynote;
 use App\Models\Refund;
 use App\Models\RoomCategory;
 use App\Models\Termsandconditions;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 // Everything the customer's package page shows, ready to print.
 class CustomerPage
 {
+    // Name and description per design. The first is the default; the others have a view in resources/views/pdf/designs.
+    public const DESIGNS = [
+        'letter' => ['Letter', 'Blue ink on white paper, like a handwritten quotation.'],
+        'lagoon' => ['Lagoon', 'A large photo on top, sea green, with big hotel photos.'],
+        'ticket' => ['Ferry ticket', 'Yellow and navy. Every day and hotel is its own ticket.'],
+        'magazine' => ['Magazine', 'Plum and pink, with large headlines and tall photos.'],
+        'executive' => ['Executive', 'Maroon side column and compact text, for companies and groups.'],
+        'evening' => ['Evening', 'Gold on deep indigo, centred, for honeymoons. Prints on white.'],
+    ];
+
     private const PORTS = ['PB' => 'Port Blair', 'HL' => 'Havelock', 'NL' => 'Neil Island'];
 
     private const MEALS = ['cp' => 'Breakfast', 'map' => 'Breakfast, and lunch or dinner', 'ap' => 'All meals'];
@@ -34,6 +45,7 @@ class CustomerPage
         return [
             'record' => $package,
             'agency' => $package->user,
+            'design' => isset(self::DESIGNS[$package->design]) ? $package->design : static::agencyDesign($package->user),
             'customer' => $customer,
             'price' => $price,
             'sections' => $package->price_display === 'sections' ? PackagePrice::sellingSections($price) : [],
@@ -49,6 +61,11 @@ class CustomerPage
             'terms' => static::points(Termsandconditions::class, $package),
             'notes' => static::points(Kindlynote::class, $package),
         ];
+    }
+
+    public static function agencyDesign(?User $agency): string
+    {
+        return isset(self::DESIGNS[$agency?->design]) ? $agency->design : array_key_first(self::DESIGNS);
     }
 
     /** The agency's own points, without the bullets some type in themselves and without blank ones. */

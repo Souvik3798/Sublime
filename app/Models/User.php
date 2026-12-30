@@ -35,6 +35,7 @@ class User extends Authenticatable implements FilamentUser
         'starter_set',
         'agency_id',
         'highlights',
+        'design',
     ];
 
     /**

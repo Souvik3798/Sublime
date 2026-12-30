@@ -22,6 +22,15 @@ class CustomerpdfController extends Controller
         return view('pdf.package', CustomerPage::data($record));
     }
 
+    /** The agency's newest package in a design it has not chosen yet. */
+    public function preview(string $design)
+    {
+        abort_unless(isset(CustomerPage::DESIGNS[$design]), 404);
+        $record = CustomPackage::where('user_id', auth()->user()->agencyId())->latest('id')->firstOrFail();
+
+        return view('pdf.package', ['design' => $design] + CustomerPage::data($record));
+    }
+
     public function accept(Request $request, CustomPackage $record)
     {
         // The agency can open the same link, but only the customer can say yes.
